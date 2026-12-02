@@ -13,25 +13,35 @@ export const PRACTICE_SIZE = 8
  */
 export const TEST_PLANS: Record<Subject, { slot: number; formats: Format[] }[]> = {
   // The Islamic education paper: the hadith first, ✓/✗ sentences, a «صل» board, «حوّط» questions, pictures.
+  // The final test covers seven lessons, so every style has one more question than before.
   islamic: [
     { slot: 1, formats: ['cloze'] },
     { slot: 1, formats: ['cloze'] },
+    { slot: 1, formats: ['cloze'] },
+    { slot: 2, formats: ['tf'] },
     { slot: 2, formats: ['tf'] },
     { slot: 2, formats: ['tf'] },
     { slot: 3, formats: ['match'] },
     { slot: 4, formats: ['choose'] },
     { slot: 4, formats: ['choose'] },
+    { slot: 4, formats: ['choose'] },
+    { slot: 5, formats: ['circle', 'mark', 'colour', 'picture'] },
     { slot: 5, formats: ['circle', 'mark', 'colour', 'picture'] },
     { slot: 6, formats: ['order', 'fill'] },
   ],
   // The Quran book's evaluations: complete the verse, number the verses, meanings, the surah's type and facts.
+  // The final test covers the four surahs.
   quran: [
     { slot: 1, formats: ['verse'] },
     { slot: 1, formats: ['verse'] },
+    { slot: 1, formats: ['verse'] },
     { slot: 2, formats: ['ayat'] },
+    { slot: 2, formats: ['ayat'] },
+    { slot: 3, formats: ['match', 'meaning'] },
     { slot: 3, formats: ['match', 'meaning'] },
     { slot: 4, formats: ['tick', 'hub'] },
     { slot: 5, formats: ['fill', 'choose'] },
+    { slot: 6, formats: ['tf'] },
     { slot: 6, formats: ['tf'] },
     { slot: 7, formats: ['next', 'listen', 'letter'] },
   ],

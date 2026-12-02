@@ -4,7 +4,7 @@ import { celebrate } from '../art/confetti'
 import { useNarrator } from '../audio/NarratorContext'
 import type { Cue } from '../audio/player'
 import { sfx } from '../audio/sfx'
-import { CHEERS, SURAHS, clip, roundClips, verse, type Line as Spoken, type Option, type Pair, type Question, type Subject } from '../data/catalog'
+import { CHEERS, clip, roundClips, surahByNumber, verse, type Line as Spoken, type Option, type Pair, type Question, type Subject } from '../data/catalog'
 import { TONES, toneStyle, type ToneId } from '../data/tones'
 import { arabicNumber } from '../domain/format'
 import { arrangeOptions, shuffle, testSlot } from '../domain/round'
@@ -35,7 +35,7 @@ interface QuizScreenProps {
 
 type Phase = 'asking' | 'answered'
 
-const surahOf = (number: number) => (number === SURAHS.masad.number ? SURAHS.masad : SURAHS.nasr)
+const surahOf = surahByNumber
 
 export function QuizScreen({ round, intro, onExit, onFinish }: QuizScreenProps) {
   const narrator = useNarrator()
@@ -726,7 +726,8 @@ function OrderBoard({ question, options, locked, onHit, onMiss, onDone }: OrderB
   function tap(option: Option) {
     if (locked || placed.includes(option.id)) return
     const expected = question.options[placed.length]
-    if (option.id === expected?.id) {
+    // Two items that read the same (Al-Kafirun's verses 3 and 5) may take either place.
+    if (option.id === expected?.id || option.label === expected?.label) {
       onHit(option)
       const done = [...placed, option.id]
       setPlaced(done)

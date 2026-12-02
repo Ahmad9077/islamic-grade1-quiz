@@ -13,14 +13,16 @@ import {
   SURAHS,
   TOPICS,
   audioCues,
+  audioSource,
   clip,
   laylaTexts,
   questionClips,
   roundClips,
+  surahByNumber,
   type Format,
   type Question,
 } from '../../src/data/catalog'
-import { MASAD, NASR } from '../../src/data/quran'
+import { KAFIRUN, KAWTHAR, MASAD, NASR } from '../../src/data/quran'
 import { PRACTICE_SIZE, TEST_PLANS } from '../../src/domain/round'
 
 const byKey = (key: string) => QUESTIONS.find((q) => q.key === key)!
@@ -45,13 +47,19 @@ describe('question bank', () => {
     expect(seeded.map((row) => row.split("'")[3]).sort()).toEqual(QUESTIONS.map((q) => q.key).sort())
   })
 
-  it("covers the school card's five lessons, three for Tuesday and two for Wednesday", () => {
+  it("covers the final test card: seven lessons for Monday and four surahs for Tuesday", () => {
     expect(TOPICS.map((t) => [t.id, t.subject])).toEqual([
       ['khaliq', 'islamic'],
       ['iman', 'islamic'],
       ['tawhid', 'islamic'],
+      ['tahara', 'islamic'],
+      ['istinja', 'islamic'],
+      ['nasab', 'islamic'],
+      ['ihtiram', 'islamic'],
       ['masad', 'quran'],
       ['nasr', 'quran'],
+      ['kafirun', 'quran'],
+      ['kawthar', 'quran'],
     ])
     for (const topic of TOPICS) expect(QUESTIONS.filter((q) => q.topic === topic.id).length, topic.id).toBeGreaterThanOrEqual(PRACTICE_SIZE + 8)
   })
@@ -114,6 +122,8 @@ describe('the books', () => {
     expect(HADITH.iman.text).toBe('أَنْ تُؤْمِنَ بِاللهِ وَمَلائِكَتِهِ وَكُتُبِهِ وَرُسُلِهِ وَاليَوْمِ الآخِرِ، وَتُؤْمِنَ بِالقَدَرِ خَيْرِهِ وَشَرِّهِ')
     expect(HADITH.tawhid.text).toBe('ما مِنْ عَبْدٍ قالَ: لا إِلَهَ إِلّا اللهُ، ثُمَّ ماتَ عَلى ذَلِكَ إِلّا دَخَلَ الجَنَّةَ')
     expect(HADITH.dua.text).toBe('اللَّهُمَّ أَحْسَنْتَ خَلْقي فَأَحْسِنْ خُلُقي')
+    expect(HADITH.tahara.text).toBe('الطُّهورُ شَطْرُ الإيمانِ')
+    expect(HADITH.ihtiram.text).toBe('لَيْسَ مِنّا مَنْ لَمْ يَرْحَمْ صَغيرَنا، وَيُوَقِّرْ كَبيرَنا')
   })
 
   it('leaves out one word of a hadith, and the right word puts it back exactly', () => {
@@ -132,19 +142,27 @@ describe('the books', () => {
   it('has the Quran text exactly as Tanzil gives it (the Hub uses the same files)', () => {
     expect(MASAD.verses).toEqual(tanzil(111).verses.map((v) => v.text))
     expect(NASR.verses).toEqual(tanzil(110).verses.map((v) => v.text))
+    expect(KAFIRUN.verses).toEqual(tanzil(109).verses.map((v) => v.text))
+    expect(KAWTHAR.verses).toEqual(tanzil(108).verses.map((v) => v.text))
+    expect(SURAHS.kafirun.verses).toHaveLength(6)
+    expect(SURAHS.kawthar.verses).toHaveLength(3)
     expect(SURAHS.masad.verses).toHaveLength(5)
     expect(SURAHS.nasr.verses).toHaveLength(3)
     const hub = (n: number) => JSON.parse(fs.readFileSync(`../quizzes-hub/quran/data/${n}.json`, 'utf8')) as { verses: { text: string }[] }
     if (fs.existsSync('../quizzes-hub/quran/data/111.json')) {
       expect(MASAD.verses).toEqual(hub(111).verses.map((v) => v.text))
       expect(NASR.verses).toEqual(hub(110).verses.map((v) => v.text))
+      expect(KAFIRUN.verses).toEqual(hub(109).verses.map((v) => v.text))
+      expect(KAWTHAR.verses).toEqual(hub(108).verses.map((v) => v.text))
     }
   })
 
   it('completes a verse only with words that are in the Quran, and the right word gives back the verse', () => {
-    const allWords = new Set([...MASAD.verses, ...NASR.verses, 'وَٱلْفَجْرِ'].flatMap((v) => v.split(' ')))
+    const allWords = new Set([...MASAD.verses, ...NASR.verses, ...KAFIRUN.verses, ...KAWTHAR.verses, 'وَٱلْفَجْرِ'].flatMap((v) => v.split(' ')))
     for (const q of QUESTIONS.filter((entry) => entry.format === 'verse')) {
-      const surah = q.verseGap!.surah === 111 ? MASAD : NASR
+      const surah = surahByNumber(q.verseGap!.surah)
+      // One right word: no wrong choice is the same word.
+      expect(new Set(allOptions(q).filter((o) => o.label === right(q).label).map((o) => o.id)), q.key).toEqual(new Set([q.answer]))
       expect(`${q.verseGap!.before} ${right(q).label}`, q.key).toBe(surah.verses[q.verseGap!.n - 1])
       for (const o of allOptions(q)) expect(allWords.has(o.label), `${q.key} ${o.label}`).toBe(true)
     }
@@ -154,7 +172,7 @@ describe('the books', () => {
     for (const q of QUESTIONS) {
       for (const o of allOptions(q).filter((entry) => entry.art.startsWith('aya:'))) {
         const [, s, n] = o.art.split(':')
-        const surah = Number(s) === 111 ? MASAD : NASR
+        const surah = surahByNumber(Number(s))
         expect(o.label, q.key).toBe(surah.verses[Number(n) - 1])
         expect(o.clip, q.key).toBe(clip.aya(Number(s), Number(n)))
       }
@@ -174,6 +192,27 @@ describe('the books', () => {
     expect(right(byKey('masad:meaning-tabbat')).label).toBe('هَلَكَتْ')
     expect(right(byKey('nasr:meaning-afwaj')).label).toBe('جَماعاتٌ')
     expect(byKey('nasr:verse-1').options.map((o) => o.label).sort()).toEqual(['وَٱلْفَتْحُ', 'وَٱلْفَجْرِ'].sort())
+    expect(byKey('kafirun:tick-type').answer).toBe('makki')
+    expect(byKey('kawthar:tick-type').answer).toBe('makki')
+    expect(right(byKey('kafirun:fill-verses')).label).toBe('٦')
+    expect(right(byKey('kawthar:fill-verses')).label).toBe('٣')
+    expect(byKey('kafirun:hub-facts').good.sort()).toEqual(['a6', 'makki'])
+    expect(byKey('kawthar:hub-facts').good.sort()).toEqual(['a3', 'makki'])
+    expect(right(byKey('kawthar:meaning-kawthar')).label).toBe('نَهْرٌ في الجَنَّةِ')
+    expect(right(byKey('kawthar:meaning-shaniak')).label).toBe('كارِهُكَ')
+    expect(right(byKey('kawthar:meaning-abtar')).label).toBe('مَنْ لا وَلَدَ لَهُ')
+    expect(right(byKey('kafirun:choose-virtue')).label).toBe('رُبُعَ القُرْآنِ الكَريمِ')
+    expect(right(byKey('istinja:choose-hand')).label).toBe('اليُسْرى')
+    expect(right(byKey('nasab:choose-father')).label).toBe('عَبْدُ اللهِ')
+    expect(right(byKey('nasab:choose-mother')).label).toBe('آمِنَةُ بِنْتُ وَهْبٍ')
+    expect(right(byKey('nasab:choose-city')).label).toBe('مَكَّةَ المُكَرَّمَةِ')
+    expect(byKey('tahara:tf-mud').answer).toBe('no')
+    expect(byKey('istinja:tf-tissues-first').answer).toBe('no')
+    // Al-Kafirun's verses 3 and 5 read the same: a «next verse» question never offers both.
+    for (const q of QUESTIONS.filter((entry) => entry.format === 'next')) {
+      const byId = new Map(allOptions(q).map((o) => [o.id, o.label]))
+      expect(new Set(byId.values()).size, q.key).toBe(byId.size)
+    }
   })
 })
 
@@ -183,7 +222,7 @@ describe('narration', () => {
   const recorded = (id: string) => ids.has(id) || id.startsWith('quran/') || id.startsWith('fs/name/')
 
   it('never sends the Quran to a speech engine', () => {
-    const quranWords = [...MASAD.verses, ...NASR.verses]
+    const quranWords = [...MASAD.verses, ...NASR.verses, ...KAFIRUN.verses, ...KAWTHAR.verses]
     for (const cue of cues) for (const verse of quranWords) expect(cue.text, cue.id).not.toContain(verse)
     for (const cue of cues) expect(cue.text, cue.id).not.toMatch(/\u0671|\u06E5|\u06ED/)
   })
@@ -193,8 +232,17 @@ describe('narration', () => {
     for (const id of roundClips(QUESTIONS)) expect(recorded(id), id).toBe(true)
   })
 
-  it('has the bundled recitation and letter names', () => {
-    for (const q of QUESTIONS) for (const id of questionClips(q).filter((c) => c.startsWith('quran/') || c.startsWith('fs/name/'))) expect(fs.existsSync(`public/audio/${id}.mp3`), id).toBe(true)
+  it('has the bundled recitation and letter names, and streams Al-Kafirun and Al-Kawthar as the Hub does', () => {
+    for (const q of QUESTIONS) {
+      for (const id of questionClips(q).filter((c) => c.startsWith('quran/') || c.startsWith('fs/name/'))) {
+        const source = audioSource(id)
+        if (source) expect(source.remote, id).toMatch(/^https:\/\/verses\.quran\.com\/Alafasy\/mp3\/10[89]\d{3}\.mp3$/)
+        else expect(fs.existsSync(`public/audio/${id}.mp3`), id).toBe(true)
+      }
+    }
+    expect(audioSource('quran/109006')!.remote).toBe('https://verses.quran.com/Alafasy/mp3/109006.mp3')
+    expect(audioSource('quran/111001')).toBeNull()
+    expect(audioSource('quran/001001')).toBeNull()
   })
 
   it("keeps Maryam's lines Kuwaiti, cheerful and free of sighs", () => {

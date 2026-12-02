@@ -2,17 +2,23 @@
   "id": "islamic-grade1",
   "quizId": "islamic-grade1",
   "title": "التربية الإسلامية - الأول الابتدائي",
-  "description": "اختبار تدريبي للاختبار الأول في التربية الإسلامية (الكتاب الأول ١-١) للصف الأول: ربنا الله تعالى، أركان الإسلام، العبادة، الرسول محمد ﷺ، حب الوالدين وبرهما.",
+  "description": "اختبار تدريبي للاختبار النهائي في التربية الإسلامية والقرآن الكريم للصف الأول: الخالق المصور، أركان الإيمان، كلمة التوحيد، الطهارة، آداب الاستنجاء، نسب الرسول ﷺ، الاحترام، وسور المسد والنصر والكافرون والكوثر.",
   "recommendedAge": "5–7",
   "basePath": "/islamic-grade1-quiz/",
   "questionsPerRound": 8,
-  "testQuestions": 8,
+  "testQuestions": 13,
   "topics": [
-    "rabbi",
-    "arkan",
-    "ibada",
-    "rasul",
-    "walidain"
+    "khaliq",
+    "iman",
+    "tawhid",
+    "tahara",
+    "istinja",
+    "nasab",
+    "ihtiram",
+    "masad",
+    "nasr",
+    "kafirun",
+    "kawthar"
   ],
   "capabilities": {
     "audio": true,
@@ -21,5 +27,5 @@
     "answerReview": true,
     "challenge": false
   },
-  "version": "1.0.0"
+  "version": "3.0.0"
 }

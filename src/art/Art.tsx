@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { A, verse, SURAHS } from '../data/catalog'
+import { A, surahByNumber, verse } from '../data/catalog'
 
 interface ArtProps {
   art: string
@@ -44,7 +44,7 @@ export function Art({ art, className = '' }: ArtProps) {
     // A verse's text without its number, so a choice never shows where it belongs.
     case 'aya': {
       const [surah, n] = value.split(':').map(Number)
-      const source = surah === SURAHS.masad.number ? SURAHS.masad : SURAHS.nasr
+      const source = surahByNumber(surah!)
       return (
         <span className={classes('art-aya')} aria-hidden="true" dir="rtl" lang="ar">
           {verse(source, n!)}

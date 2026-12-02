@@ -1,4 +1,4 @@
-// The Quran text of the two surahs, verbatim from Tanzil (Uthmani, version 1.1) — the same files
+// The Quran text of the four surahs, verbatim from Tanzil (Uthmani, version 1.1) — the same files
 // the Hub's Quran pages use (quizzes-hub/quran/data). Copied unchanged; a unit test checks every
 // verse against src/data/tanzil/*.json. Text: Tanzil Project, tanzil.net (CC BY 3.0, see
 // src/data/tanzil/TANZIL-LICENSE.txt). It must never be edited by hand, shortened or voiced by a
@@ -29,6 +29,29 @@ export const NASR: Surah = {
     'إِذَا جَآءَ نَصْرُ ٱللَّهِ وَٱلْفَتْحُ',
     'وَرَأَيْتَ ٱلنَّاسَ يَدْخُلُونَ فِى دِينِ ٱللَّهِ أَفْوَاجًا',
     'فَسَبِّحْ بِحَمْدِ رَبِّكَ وَٱسْتَغْفِرْهُ إِنَّهُۥ كَانَ تَوَّابًۢا',
+  ],
+}
+
+export const KAFIRUN: Surah = {
+  number: 109,
+  name: 'الكافرون',
+  verses: [
+    'قُلْ يَٰٓأَيُّهَا ٱلْكَٰفِرُونَ',
+    'لَآ أَعْبُدُ مَا تَعْبُدُونَ',
+    'وَلَآ أَنتُمْ عَٰبِدُونَ مَآ أَعْبُدُ',
+    'وَلَآ أَنَا۠ عَابِدٌ مَّا عَبَدتُّمْ',
+    'وَلَآ أَنتُمْ عَٰبِدُونَ مَآ أَعْبُدُ',
+    'لَكُمْ دِينُكُمْ وَلِىَ دِينِ',
+  ],
+}
+
+export const KAWTHAR: Surah = {
+  number: 108,
+  name: 'الكوثر',
+  verses: [
+    'إِنَّآ أَعْطَيْنَٰكَ ٱلْكَوْثَرَ',
+    'فَصَلِّ لِرَبِّكَ وَٱنْحَرْ',
+    'إِنَّ شَانِئَكَ هُوَ ٱلْأَبْتَرُ',
   ],
 }
 

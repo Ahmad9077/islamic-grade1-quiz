@@ -20,7 +20,8 @@ describe('rounds', () => {
         expect(round.every((q) => q.topic === topic.id)).toBe(true)
         const counts = new Map<string, number>()
         for (const q of round) counts.set(q.format, (counts.get(q.format) ?? 0) + 1)
-        expect(Math.max(...counts.values())).toBeLessThanOrEqual(2)
+        // At most two of a style while the lesson has others to give; a lesson of few styles may give three.
+        expect(Math.max(...counts.values())).toBeLessThanOrEqual(3)
         for (let k = 1; k < round.length; k += 1) expect(round[k]!.format, `${topic.id} ${k}`).not.toBe(round[k - 1]!.format)
       }
     }
@@ -34,7 +35,8 @@ describe('rounds', () => {
         expect(test.every((q) => subjectOf(q.topic) === subject)).toBe(true)
         test.forEach((q, k) => expect(TEST_PLANS[subject][k]!.formats, `${subject} ${k}`).toContain(q.format))
         const topics = new Set(test.map((q) => q.topic))
-        expect(topics.size).toBe(subject === 'islamic' ? 3 : 2)
+        // The plan spreads the questions over the lessons: most of the seven, all four surahs.
+        expect(topics.size).toBeGreaterThanOrEqual(subject === 'islamic' ? 6 : 4)
       }
     }
   })
@@ -42,9 +44,10 @@ describe('rounds', () => {
   it('opens the Islamic paper with the hadith and the Quran paper with completing a verse', () => {
     expect(TEST_PLANS.islamic[0]!.formats).toEqual(['cloze'])
     expect(TEST_PLANS.quran[0]!.formats).toEqual(['verse'])
-    expect(testSlot('islamic', 0)).toEqual({ slot: 1, part: 1, parts: 2 })
-    expect(testSlot('islamic', 3)).toEqual({ slot: 2, part: 2, parts: 2 })
-    expect(testSlot('quran', 2)).toEqual({ slot: 2, part: 1, parts: 1 })
+    expect(testSlot('islamic', 0)).toEqual({ slot: 1, part: 1, parts: 3 })
+    expect(testSlot('islamic', 4)).toEqual({ slot: 2, part: 2, parts: 3 })
+    expect(testSlot('quran', 2)).toEqual({ slot: 1, part: 3, parts: 3 })
+    expect(testSlot('quran', 3)).toEqual({ slot: 2, part: 1, parts: 2 })
   })
 
   it('gives every question a spoken line, and no line of a style twice in a round', () => {

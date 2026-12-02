@@ -1,13 +1,19 @@
-// Content for «التربية الإسلامية - الأول الابتدائي»: practice for the school's second test card
-// («اختبار مادة التربية الإسلامية والقرآن الكريم للصف الأول الابتدائي»):
+// Content for «التربية الإسلامية - الأول الابتدائي»: practice for the school's final test card
+// («محتوى الاختبار النهائي للصف الأول»، مدرسة ابتدائية للبنات):
 //
-//   التربية الإسلامية — Tuesday 24 November 2026, unit three of the Ministry book, section two:
-//     khaliq — «اللهُ تعالى الخالقُ المصوِّر» (العقيدة, pp. 110–119)
-//     iman   — «أركان الإيمان» (الحديث الشريف, pp. 120–127)
-//     tawhid — «كلمة التوحيد»، حديث «ما من عبد قال: لا إله إلا الله» (pp. 128–135)
-//   القرآن الكريم — Wednesday 25 November 2026, unit three of the Quran book:
-//     masad  — «سورة المسد» (lesson 7, pp. 57–62)
-//     nasr   — «سورة النصر» (lesson 8, pp. 63–67)
+//   التربية الإسلامية — Monday 7 December 2026, the Ministry book, section two:
+//     khaliq  — «اللهُ تعالى الخالقُ المصوِّر» (العقيدة, pp. 110–119)
+//     iman    — «أركان الإيمان» (الحديث الشريف, pp. 120–127)
+//     tawhid  — «كلمة التوحيد»، حديث «ما من عبد قال: لا إله إلا الله» (pp. 128–135)
+//     tahara  — «الطهارة» (الفقه, pp. 136–142)
+//     istinja — «آداب الاستنجاء» (الفقه, pp. 150–157)
+//     nasab   — «نسب الرسول محمد ﷺ» (السيرة, pp. 158–165)
+//     ihtiram — «الاحترام»، حديث «ليس منا من لم يرحم صغيرنا» (التهذيب, pp. 166–171)
+//   القرآن الكريم — Tuesday 8 December 2026, the whole surahs:
+//     masad   — «سورة المسد» (lesson 7, pp. 57–62)
+//     nasr    — «سورة النصر» (lesson 8, pp. 63–67)
+//     kafirun — «سورة الكافرون» (lesson 9, pp. 73–78)
+//     kawthar — «سورة الكوثر» (lesson 10, pp. 79–84)
 //
 // The questions copy the school's paper styles and the books' own activities and evaluations
 // («أكمل…»، «ضع علامة…»، «صل…»، «حوّط…»، «لوّن…»، «أكمل أرقام الآيات»), so a child who cannot read
@@ -18,12 +24,13 @@
 // Arabic, with diacritics) reads the hadiths, the sentences and the written choices.
 // Question keys are permanent Hub ids. This file is self-contained so Node scripts can import it.
 
-import { FAJR_FIRST_WORD, MASAD, NASR, type Surah } from './quran.ts'
+import { FAJR_FIRST_WORD, KAFIRUN, KAWTHAR, MASAD, NASR, type Surah } from './quran.ts'
 
 export const QUIZ_ID = 'islamic-grade1'
 
 export type Subject = 'islamic' | 'quran'
-export type TopicId = 'khaliq' | 'iman' | 'tawhid' | 'masad' | 'nasr'
+export type TopicId = 'khaliq' | 'iman' | 'tawhid' | 'tahara' | 'istinja' | 'nasab' | 'ihtiram' | 'masad' | 'nasr' | 'kafirun' | 'kawthar'
+export type QuranTopic = 'masad' | 'nasr' | 'kafirun' | 'kawthar'
 
 /** How the child answers: one choice, a «صل» board, circling, marks under pictures, an order, or the surah's star. */
 export type QuestionKind = 'pick' | 'match' | 'circle' | 'mark' | 'order' | 'hub'
@@ -63,7 +70,30 @@ const DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩']
 /** A number in the book's digits. */
 export const A = (value: number) => String(value).replace(/\d/g, (d) => DIGITS[Number(d)]!)
 
-export const SURAHS: Record<'masad' | 'nasr', Surah> = { masad: MASAD, nasr: NASR }
+export const SURAHS: Record<QuranTopic, Surah> = { masad: MASAD, nasr: NASR, kafirun: KAFIRUN, kawthar: KAWTHAR }
+
+/** Each surah's name as the papers write it, and voweled as Layla reads it, and where it came down. */
+export const SURAH_NAMES: Record<QuranTopic, { plain: string; voweled: string; makki: boolean }> = {
+  masad: { plain: 'المسد', voweled: 'المَسَدِ', makki: true },
+  nasr: { plain: 'النصر', voweled: 'النَّصْرِ', makki: false },
+  kafirun: { plain: 'الكافرون', voweled: 'الكافِرونَ', makki: true },
+  kawthar: { plain: 'الكوثر', voweled: 'الكَوْثَرِ', makki: true },
+}
+
+/** The surah of a verse number (for the verse pictures and the recitation). */
+export function surahByNumber(number: number): Surah {
+  return Object.values(SURAHS).find((surah) => surah.number === number)!
+}
+
+/** Surahs whose recitation is played from verses.quran.com, as the Hub's own Quran pages play it. */
+export const STREAMED_SURAHS: readonly number[] = [KAFIRUN.number, KAWTHAR.number]
+
+/** Where a clip is heard from: the site's own files, or Alafasy's verse on verses.quran.com. */
+export function audioSource(clipId: string): { remote: string } | null {
+  const match = /^quran\/(\d{3})(\d{3})$/.exec(clipId)
+  if (!match || !STREAMED_SURAHS.includes(Number(match[1]))) return null
+  return { remote: `https://verses.quran.com/Alafasy/mp3/${match[1]}${match[2]}.mp3` }
+}
 
 /** The verse's text from Tanzil. */
 export function verse(surah: Surah, n: number): string {
@@ -103,6 +133,32 @@ export const PICS = {
   'car-litter': 'رَمْيُ القُمامَةِ مِنَ السَّيّارَةِ',
   'hit-cat': 'إيذاءُ الحَيَوانِ',
   'kids-fight': 'الشِّجارُ',
+  // Islamic education book, unit four and «الطهارة» (the final test's new lessons)
+  'brush-teeth': 'تَنْظيفُ الأَسْنانِ',
+  toilet: 'دَوْرَةُ المِياهِ',
+  dog: 'لُعابُ الكَلْبِ',
+  nosebleed: 'الدَّمُ الكَثيرُ',
+  mud: 'الطّينُ',
+  detergent: 'مَسْحوقُ الغَسيلِ',
+  shampoo: 'الصّابونُ وَالشّامْبو',
+  vacuum: 'المِكْنَسَةُ',
+  tissue: 'المَناديلُ الوَرَقِيَّةُ',
+  shoe: 'الحِذاءُ',
+  tap: 'الماءُ',
+  'respect-self': 'احْتِرامُ النَّفْسِ',
+  'respect-elders': 'احْتِرامُ الوالِدَيْنِ وَكِبارِ السِّنِّ',
+  'respect-rules': 'احْتِرامُ القَواعِدِ',
+  'respect-others': 'احْتِرامُ الآخَرينَ',
+  greet: 'أَبْدَأُ بِالسَّلامِ',
+  'make-space': 'أُفْسِحُ لَهُمْ في المَجْلِسِ',
+  'listen-elder': 'أُنْصِتُ لَهُمْ',
+  // Quran book, unit four
+  'river-cartoon': 'نَهْرٌ',
+  tree: 'شَجَرَةٌ',
+  house: 'بَيْتٌ',
+  camels: 'جِمالٌ',
+  river: 'نَهْرٌ',
+  sun: 'الشَّمْسُ',
   // Quran book, unit three
   fire: 'نارٌ ذاتُ لَهَبٍ',
   rope: 'حَبْلٌ مِنْ مَسَدٍ',
@@ -143,7 +199,7 @@ export const clip = {
   /** The Alafasy recitation of a verse. */
   aya: (surah: number, n: number) => `quran/${String(surah).padStart(3, '0')}${String(n).padStart(3, '0')}`,
   /** A letter's name, recorded for the Arabic quiz. */
-  letter: (id: 'jim' | 'kha' | 'ha') => `fs/name/${id}`,
+  letter: (id: 'jim' | 'kha' | 'ha' | 'dal' | 'ra') => `fs/name/${id}`,
 }
 
 export const BASMALA_CLIP = 'quran/001001'
@@ -189,13 +245,19 @@ export const TOPICS: Topic[] = [
   { id: 'khaliq', subject: 'islamic', title: 'اللهُ تَعالى الخالِقُ المُصَوِّرُ', field: 'العقيدة', pages: 'ص ١١٠–١١٩', art: ['pic:creator-earth'] },
   { id: 'iman', subject: 'islamic', title: 'أَرْكانُ الإيمانِ', field: 'الحديث الشريف', pages: 'ص ١٢٠–١٢٧', art: ['big:٦'] },
   { id: 'tawhid', subject: 'islamic', title: 'كَلِمَةُ التَّوْحيدِ', field: 'الحديث الشريف', pages: 'ص ١٢٨–١٣٥', art: ['☝️'] },
+  { id: 'tahara', subject: 'islamic', title: 'الطَّهارَةُ', field: 'الفقه', pages: 'ص ١٣٦–١٤٢', art: ['pic:brush-teeth'] },
+  { id: 'istinja', subject: 'islamic', title: 'آدابُ الاسْتِنْجاءِ', field: 'الفقه', pages: 'ص ١٥٠–١٥٧', art: ['pic:tap'] },
+  { id: 'nasab', subject: 'islamic', title: 'نَسَبُ الرَّسولِ مُحَمَّدٍ ﷺ', field: 'السيرة', pages: 'ص ١٥٨–١٦٥', art: ['pic:kaaba'] },
+  { id: 'ihtiram', subject: 'islamic', title: 'الاحْتِرامُ', field: 'التهذيب', pages: 'ص ١٦٦–١٧١', art: ['pic:greet'] },
   { id: 'masad', subject: 'quran', title: 'سورَةُ المَسَدِ', field: 'الدرس السابع', pages: 'ص ٥٧–٦٢', art: ['pic:rope'] },
   { id: 'nasr', subject: 'quran', title: 'سورَةُ النَّصْرِ', field: 'الدرس الثامن', pages: 'ص ٦٣–٦٧', art: ['pic:madinah'] },
+  { id: 'kafirun', subject: 'quran', title: 'سورَةُ الكافِرونَ', field: 'الدرس التاسع', pages: 'ص ٧٣–٧٨', art: ['big:٦'] },
+  { id: 'kawthar', subject: 'quran', title: 'سورَةُ الكَوْثَرِ', field: 'الدرس العاشر', pages: 'ص ٧٩–٨٤', art: ['pic:river'] },
 ]
 
 export const SUBJECTS: Record<Subject, { title: string; date: string; topics: TopicId[] }> = {
-  islamic: { title: 'التربية الإسلامية', date: 'الثلاثاء ٢٤ نوفمبر', topics: ['khaliq', 'iman', 'tawhid'] },
-  quran: { title: 'القرآن الكريم', date: 'الأربعاء ٢٥ نوفمبر', topics: ['masad', 'nasr'] },
+  islamic: { title: 'التربية الإسلامية', date: 'الاثنين ٧ ديسمبر', topics: ['khaliq', 'iman', 'tawhid', 'tahara', 'istinja', 'nasab', 'ihtiram'] },
+  quran: { title: 'القرآن الكريم', date: 'الثلاثاء ٨ ديسمبر', topics: ['masad', 'nasr', 'kafirun', 'kawthar'] },
 }
 
 export function subjectOf(topic: TopicId): Subject {
@@ -372,6 +434,8 @@ const qw = (id: string, text: string): Option => ({ id, art: `qw:${text}`, label
 const pic = (id: PicId, caption = false): Option => ({ id, art: `pic:${id}`, label: PICS[id], ...(caption ? { caption: PICS[id] } : {}) })
 const pics = (ids: PicId[], caption = false) => ids.map((id) => pic(id, caption))
 const emoji = (id: string, art: string, label: string): Option => ({ id, art, label })
+/** A small picture with its name printed under it, where the picture alone could be read two ways. */
+const named = (id: string, art: string, label: string): Option => ({ id, art, label, caption: label })
 const slug = (n: number) => `o${n + 1}`
 
 /** What Layla reads for a prompt: up to its blank, so the choices finish the sentence. */
@@ -452,9 +516,9 @@ function picture(topic: TopicId, key: string, instruction: string, right: PicId[
 }
 
 /** «ضع علامة (✓) تحت الصورة التي تدل على نوع السورة»: Makkah or Madinah. */
-function surahType(topic: 'masad' | 'nasr', makki: boolean, difficulty: number): Question {
-  const name = topic === 'masad' ? 'المَسَدِ' : 'النَّصْرِ'
-  const instruction = `ضع علامة (✓) تحت الصورة التي تدل على نوع سورة ${topic === 'masad' ? 'المسد' : 'النصر'}.`
+function surahType(topic: QuranTopic, makki: boolean, difficulty: number): Question {
+  const name = SURAH_NAMES[topic].voweled
+  const instruction = `ضع علامة (✓) تحت الصورة التي تدل على نوع سورة ${SURAH_NAMES[topic].plain}.`
   const options: Option[] = [
     { id: 'makki', art: 'pic:kaaba', label: 'مَكِّيَّةٌ', caption: 'مَكِّيَّةٌ' },
     { id: 'madani', art: 'pic:madinah', label: 'مَدَنِيَّةٌ', caption: 'مَدَنِيَّةٌ' },
@@ -502,37 +566,46 @@ function order(topic: TopicId, key: string, instruction: string, items: Option[]
 }
 
 /** «أكمل أرقام الآيات»: the surah's verses, numbered in their order; the recitation follows. */
-function ayat(topic: 'masad' | 'nasr', difficulty: number): Question {
+function ayat(topic: QuranTopic, difficulty: number): Question {
   const surah = SURAHS[topic]
-  const name = topic === 'masad' ? 'المسد' : 'النصر'
+  const name = SURAH_NAMES[topic].plain
   const items = surah.verses.map((text, n) => ({ id: `v${n + 1}`, art: `aya:${surah.number}:${n + 1}`, label: text, clip: clip.aya(surah.number, n + 1) }))
   return {
     ...base('ayat-order', topic, 'order', 'ayat', `أكمل أرقام الآيات من سورة ${name}.`, '', ['verse_order', 'memorise'], difficulty),
     options: items,
     fixedOrder: true,
-    explain: `سورَةُ ${topic === 'masad' ? 'المَسَدِ' : 'النَّصْرِ'} ${A(surah.verses.length)} آياتٍ، نَحْفَظُها بِتَرْتيبِها`,
+    explain: `سورَةُ ${SURAH_NAMES[topic].voweled} ${A(surah.verses.length)} آياتٍ، نَحْفَظُها بِتَرْتيبِها`,
     after: surahClips(surah).slice(1),
   }
 }
 
 /** «أكمل كتابة الآية»: the verse's last word, among the other verses' last words. */
-function verseGap(topic: 'masad' | 'nasr', n: number, difficulty: number, wrongWords?: string[]): Question {
+function verseGap(topic: QuranTopic, n: number, difficulty: number, wrongWords?: string[]): Question {
   const surah = SURAHS[topic]
   const { before, word } = lastWord(verse(surah, n))
-  const others = wrongWords ?? surah.verses.map((text) => lastWord(text).word).filter((other) => other !== word)
+  // The other verses' last words, each once (Al-Kafirun repeats a verse).
+  const others = wrongWords ?? [...new Set(surah.verses.map((text) => lastWord(text).word))].filter((other) => other !== word)
   const draw: Draw = { right: [qw('o1', word)], wrong: others.map((other, k) => qw(`o${k + 2}`, other)), count: Math.min(2, others.length) }
   const q = base(`verse-${n}`, topic, 'pick', 'verse', SAY.verse, '', ['verse_complete', 'memorise'], difficulty)
   return withDraw(
-    { ...q, verseGap: { surah: surah.number, n, before }, explain: `الآيَةُ ${A(n)} مِنْ سورَةِ ${topic === 'masad' ? 'المَسَدِ' : 'النَّصْرِ'}`, after: [clip.aya(surah.number, n)] },
+    { ...q, verseGap: { surah: surah.number, n, before }, explain: `الآيَةُ ${A(n)} مِنْ سورَةِ ${SURAH_NAMES[topic].voweled}`, after: [clip.aya(surah.number, n)] },
     draw,
   )
 }
 
 /** «حوّط الآية التي بعدها»: verse n is heard and shown; the next verse is among the others. */
-function nextVerse(topic: 'masad' | 'nasr', n: number, difficulty: number): Question {
+function nextVerse(topic: QuranTopic, n: number, difficulty: number): Question {
   const surah = SURAHS[topic]
   const right = n + 1
-  const others = surah.verses.map((_, k) => k + 1).filter((k) => k !== right && k !== n)
+  // Never two choices that read the same (Al-Kafirun's verses 3 and 5), nor one that reads like the answer.
+  const seen = new Set([verse(surah, right), verse(surah, n)])
+  const others = surah.verses
+    .map((_, k) => k + 1)
+    .filter((k) => {
+      if (seen.has(verse(surah, k))) return false
+      seen.add(verse(surah, k))
+      return true
+    })
   const option = (k: number): Option => ({ id: `v${k}`, art: `aya:${surah.number}:${k}`, label: verse(surah, k), clip: clip.aya(surah.number, k) })
   const draw: Draw = { right: [option(right)], wrong: others.map(option), count: Math.min(2, others.length), explain: () => `بَعْدَ الآيَةِ ${A(n)} تَأْتي الآيَةُ ${A(right)}` }
   const q = base(`next-${n}`, topic, 'pick', 'next', SAY.next, '', ['verse_next', 'memorise'], difficulty)
@@ -540,9 +613,9 @@ function nextVerse(topic: 'masad' | 'nasr', n: number, difficulty: number): Ques
 }
 
 /** «استمع إلى الآية، ثم حوّط اسم السورة»: the verse is only heard, not shown. */
-function listen(topic: 'masad' | 'nasr', n: number, difficulty: number): Question {
+function listen(topic: QuranTopic, n: number, difficulty: number): Question {
   const surah = SURAHS[topic]
-  const options = [txt('masad', 'سورَةُ المَسَدِ'), txt('nasr', 'سورَةُ النَّصْرِ')]
+  const options = (Object.keys(SURAHS) as QuranTopic[]).map((id) => txt(id, `سورَةُ ${SURAH_NAMES[id].voweled}`))
   const q = base(`listen-${n}`, topic, 'pick', 'listen', SAY.listen, '', ['surah_by_ear'], difficulty)
   return {
     ...q,
@@ -551,38 +624,43 @@ function listen(topic: 'masad' | 'nasr', n: number, difficulty: number): Questio
     options,
     fixedOrder: true,
     answer: topic,
-    explain: `هذِهِ الآيَةُ ${A(n)} مِنْ سورَةِ ${topic === 'masad' ? 'المَسَدِ' : 'النَّصْرِ'}`,
+    explain: `هذِهِ الآيَةُ ${A(n)} مِنْ سورَةِ ${SURAH_NAMES[topic].voweled}`,
     after: [],
   }
 }
 
 /** «أفهم معاني المفردات»: the word as the surah writes it; its meaning among the others. */
-function meaning(topic: 'masad' | 'nasr', key: string, word: string, right: string, wrong: string[], difficulty: number): Question {
+function meaning(topic: QuranTopic, key: string, word: string, right: string, wrong: string[], difficulty: number): Question {
   const options = [right, ...wrong].map((text, n) => txt(slug(n), text))
   const q = base(`meaning-${key}`, topic, 'pick', 'meaning', 'حوّط معنى الكلمة.', '', ['word_meaning'], difficulty)
   return { ...q, quranWord: word, options, answer: 'o1', explain: `مَعْنى (${word}): ${right}`, after: [] }
 }
 
 /** «صل سورة … بمكملاتها الصحيحة»: the surah in the middle, its facts around it. */
-function hub(topic: 'masad' | 'nasr', difficulty: number): Question {
-  const makki = topic === 'masad'
+function hub(topic: QuranTopic, difficulty: number): Question {
+  const { makki, voweled: name, plain } = SURAH_NAMES[topic]
   const verses = SURAHS[topic].verses.length
-  const options = [txt('makki', 'مَكِّيَّةٌ'), txt('madani', 'مَدَنِيَّةٌ'), txt('a5', `آياتُها (${A(5)})`, 'آياتُها خَمْسٌ'), txt('a3', `آياتُها (${A(3)})`, 'آياتُها ثَلاثٌ')]
-  const name = topic === 'masad' ? 'المَسَدِ' : 'النَّصْرِ'
-  const q = base('hub-facts', topic, 'hub', 'hub', `صل سورة ${topic === 'masad' ? 'المسد' : 'النصر'} بمكملاتها الصحيحة.`, '', ['surah_type', 'verse_count'], difficulty)
+  // The verse counts of the four surahs: three, five and six.
+  const counts: [number, string][] = [
+    [3, 'آياتُها ثَلاثٌ'],
+    [5, 'آياتُها خَمْسٌ'],
+    [6, 'آياتُها سِتٌّ'],
+  ]
+  const options = [txt('makki', 'مَكِّيَّةٌ'), txt('madani', 'مَدَنِيَّةٌ'), ...counts.map(([count, say]) => txt(`a${count}`, `آياتُها (${A(count)})`, say))]
+  const q = base('hub-facts', topic, 'hub', 'hub', `صل سورة ${plain} بمكملاتها الصحيحة.`, '', ['surah_type', 'verse_count'], difficulty)
   return {
     ...q,
     ask: [...q.ask, clip.say(`سورَةُ ${name}`)],
     hubCenter: `سورَةُ ${name}`,
     options,
     fixedOrder: true,
-    good: [makki ? 'makki' : 'madani', verses === 5 ? 'a5' : 'a3'],
+    good: [makki ? 'makki' : 'madani', `a${verses}`],
     explain: `سورَةُ ${name} ${makki ? 'مَكِّيَّةٌ' : 'مَدَنِيَّةٌ'}، وَآياتُها ${A(verses)}`,
   }
 }
 
 /** «أتقن أحكام التجويد»: the lesson's letter. */
-function letter(topic: 'masad' | 'nasr', key: string, instruction: string, options: Option[], answer: string, fact: string, sound: string[], difficulty: number): Question {
+function letter(topic: QuranTopic, key: string, instruction: string, options: Option[], answer: string, fact: string, sound: string[], difficulty: number): Question {
   const q = base(`letter-${key}`, topic, 'pick', 'letter', instruction, '', ['tajweed_letter'], difficulty)
   return { ...q, ask: [...q.ask, ...sound], options, answer, explain: fact }
 }
@@ -616,6 +694,16 @@ export const HADITH = {
     lead: 'قالَ رَسولُ اللهِ ﷺ:',
     text: 'ما مِنْ عَبْدٍ قالَ: لا إِلَهَ إِلّا اللهُ، ثُمَّ ماتَ عَلى ذَلِكَ إِلّا دَخَلَ الجَنَّةَ',
   },
+  /** صحيح مسلم — lesson «الطهارة» (p. 140). */
+  tahara: {
+    lead: 'قالَ النَّبِيُّ ﷺ:',
+    text: 'الطُّهورُ شَطْرُ الإيمانِ',
+  },
+  /** سنن الترمذي — lesson «الاحترام» (p. 167). */
+  ihtiram: {
+    lead: 'عَنْ أَنَسِ بْنِ مالِكٍ رَضِيَ اللهُ عَنْهُ عَنِ النَّبِيِّ ﷺ قالَ:',
+    text: 'لَيْسَ مِنّا مَنْ لَمْ يَرْحَمْ صَغيرَنا، وَيُوَقِّرْ كَبيرَنا',
+  },
   /** مسند الإمام أحمد — the supplication of «الله تعالى الخالق المصور» (p. 115). */
   dua: {
     lead: 'نَدْعو اللهَ تَعالى الخالِقَ المُصَوِّرَ:',
@@ -627,6 +715,13 @@ const MEANING_KHALIQ = 'الَّذي أَوْجَدَ الأَشْياءَ مِ�
 const MEANING_MUSAWWIR = 'الَّذي أَعْطى كُلَّ مَخْلوقٍ شَكْلَهُ وَصورَتَهُ وَهَيْئَتَهُ الخاصَّةَ'
 const MEANING_TAWHID = 'لا مَعْبودَ يَسْتَحِقُّ العِبادَةَ إِلّا اللهُ تَعالى وَحْدَهُ'
 const MEANING_IMAN = 'ما اسْتَقَرَّ في القَلْبِ وَصَدَّقَهُ العَمَلُ'
+const MEANING_TAHARA = 'النَّظافَةُ وَالتَّخَلُّصُ مِنَ النَّجاسَةِ'
+const MEANING_NAJASA = 'القَذارَةُ المانِعَةُ مِنْ صِحَّةِ الصَّلاةِ'
+const MEANING_ISTINJA = 'تَنْظيفُ مَوْضِعِ خُروجِ البَوْلِ وَالغائِطِ بِالماءِ أَوْ بِما يَقومُ مَقامَهُ حَتّى تَزولَ النَّجاسَةُ'
+const MEANING_IHTIRAM = 'أَنْ نَتَعامَلَ بِأَدَبٍ وَخُلُقٍ حَسَنٍ مَعَ الآخَرينَ'
+const NAJASAT_FACT = 'أَنْواعُ النَّجاساتِ: البَوْلُ، وَالغائِطُ، وَالدَّمُ الكَثيرُ، وَلُعابُ الكَلْبِ'
+const NASAB_FACT = 'نَسَبُ الرَّسولِ ﷺ: مُحَمَّدُ بْنُ عَبْدِ اللهِ بْنِ عَبْدِ المُطَّلِبِ بْنِ هاشِمِ بْنِ عَبْدِ مَنافِ بْنِ قُصَيٍّ القُرَشِيُّ'
+const QURAYSH_FACT = 'قُرَيْشٌ مِنْ أَشْهَرِ القَبائِلِ العَرَبِيَّةِ، عاشَتْ في مَكَّةَ بِجِوارِ الكَعْبَةِ، وَاشْتَغَلَتْ بِالتِّجارَةِ'
 
 const LAND = [
   emoji('camel', '🐪', 'الجَمَلُ'),
@@ -678,6 +773,8 @@ const CREATOR: { id: PicId; says: string }[] = [
 ]
 
 const [M1, M2, M3, , M5] = MASAD.verses.map((text) => text.split(' '))
+const [K1, , , , , K6] = KAFIRUN.verses.map((text) => text.split(' '))
+const [W1, W2, W3] = KAWTHAR.verses.map((text) => text.split(' '))
 
 const BUILT: Question[] = [
   // 1. اللهُ تعالى الخالقُ المصوِّر ─────────────────────────────────────────
@@ -927,6 +1024,280 @@ const BUILT: Question[] = [
     const words = NASR.verses[1]!.split(' ')
     return [qw('o1', words[2]!), qw('o2', words[1]!), qw('o3', words[4]!)]
   })(), 'o1', 'حَرْفُ الخاءِ في كَلِمَةِ يَدْخُلونَ', [clip.letter('kha')], d(20)),
+  // 6. الطهارة (الفقه، pp. 136–142) ───────────────────────────────────────────
+  choose('tahara', 'meaning', 'الطَّهارَةُ هِيَ:', MEANING_TAHARA, [MEANING_NAJASA], `الطَّهارَةُ: ${MEANING_TAHARA}`, d(20), 'tahara_meaning'),
+  choose('tahara', 'najasa', 'النَّجاسَةُ هِيَ:', MEANING_NAJASA, [MEANING_TAHARA], `النَّجاسَةُ: ${MEANING_NAJASA}`, d(25), 'tahara_meaning'),
+  choose('tahara', 'kind-dog', 'مِنْ أَنْواعِ النَّجاساتِ:', 'لُعابُ الكَلْبِ', ['الطّينُ'], NAJASAT_FACT, d(15), 'najasat'),
+  choose('tahara', 'kind-blood', 'مِنْ أَنْواعِ النَّجاساتِ:', 'الدَّمُ الكَثيرُ', ['العَصيرُ المَسْكوبُ'], NAJASAT_FACT, d(20), 'najasat'),
+  choose('tahara', 'place', 'المُسْلِمُ حَريصٌ عَلى نَظافَةِ بَدَنِهِ وَمَلْبَسِهِ وَ......', 'مَكانِهِ', ['لُعْبَتِهِ'], 'المُسْلِمُ حَريصٌ عَلى طَهارَةِ بَدَنِهِ وَمَلْبَسِهِ وَمَكانِهِ', d(20), 'tahara_body', { instruction: SAY.complete }),
+  choose('tahara', 'loves', 'ذَكَرَ اللهُ عَزَّ وَجَلَّ في كِتابِهِ أَنَّهُ يُحِبُّ ......', 'المُتَطَهِّرينَ', ['النّائِمينَ'], 'ذَكَرَ اللهُ عَزَّ وَجَلَّ في كِتابِهِ أَنَّهُ يُحِبُّ المُتَطَهِّرينَ', d(15), 'tahara_value', { instruction: SAY.complete }),
+  cloze('tahara', 'iman', 'tahara', 'الإيمانِ', 'الطَّعامِ', 'الطُّهورُ شَطْرُ الإيمانِ: نِصْفُ الإيمانِ', d(20), 'hadith_tahara'),
+  cloze('tahara', 'tuhur', 'tahara', 'الطُّهورُ', 'اللَّعِبُ', 'الطُّهورُ شَطْرُ الإيمانِ', d(25), 'hadith_tahara'),
+  tf('tahara', 'meaning', 'الطَّهارَةُ هِيَ النَّظافَةُ وَالتَّخَلُّصُ مِنَ النَّجاسَةِ.', true, `الطَّهارَةُ: ${MEANING_TAHARA}`, d(10), 'tahara_meaning'),
+  tf('tahara', 'dog', 'لُعابُ الكَلْبِ مِنَ النَّجاساتِ.', true, NAJASAT_FACT, d(15), 'najasat'),
+  tf('tahara', 'mud', 'الطّينُ مِنَ النَّجاساتِ.', false, NAJASAT_FACT, d(20), 'najasat'),
+  tf('tahara', 'loves', 'اللهُ تَعالى يُحِبُّ المُتَطَهِّرينَ.', true, 'ذَكَرَ اللهُ عَزَّ وَجَلَّ في كِتابِهِ أَنَّهُ يُحِبُّ المُتَطَهِّرينَ', d(10), 'tahara_value'),
+  tf('tahara', 'prayer', 'النَّجاسَةُ تَمْنَعُ صِحَّةَ الصَّلاةِ.', true, `النَّجاسَةُ: ${MEANING_NAJASA}`, d(25), 'tahara_meaning'),
+  match(
+    'tahara',
+    'meanings',
+    'صل الكلمات الآتية بمعناها.',
+    [
+      ['txt:الطَّهارَةُ', `txt:${MEANING_TAHARA}`, 'الطَّهارَةُ'],
+      ['txt:النَّجاسَةُ', `txt:${MEANING_NAJASA}`, 'النَّجاسَةُ'],
+    ],
+    `الطَّهارَةُ: ${MEANING_TAHARA}، وَالنَّجاسَةُ: ${MEANING_NAJASA}`,
+    d(25),
+    'tahara_meaning',
+  ),
+  match(
+    'tahara',
+    'tools',
+    'صل وسائل النظافة باستخداماتها.',
+    [
+      ['pic:shampoo', 'txt:البَدَنُ', PICS.shampoo],
+      ['pic:detergent', 'txt:المَلْبَسُ', PICS.detergent],
+      ['pic:vacuum', 'txt:المَكانُ', PICS.vacuum],
+    ],
+    'المُسْلِمُ حَريصٌ عَلى طَهارَةِ بَدَنِهِ وَمَلْبَسِهِ وَمَكانِهِ',
+    d(25),
+    'tahara_body',
+  ),
+  circle('tahara', 'najasat', 'حوّط جميع النجاسات فيما يأتي.', pics(['nosebleed', 'dog']), [pic('mud'), named('juice', '🧃', 'العَصيرُ المَسْكوبُ'), named('bread', '🍞', 'بَقايا الطَّعامِ')], 2, 2, NAJASAT_FACT, d(20), 'najasat', 'حَوِّطْ جَميعَ النَّجاساتِ.'),
+  circle(
+    'tahara',
+    'daily',
+    'حوّط وسائل النظافة التي تلتزم بها يوميا.',
+    [named('toothbrush', '🪥', 'فُرْشاةُ الأَسْنانِ'), named('soap', '🧼', 'الصّابونُ'), pic('shampoo')],
+    [named('candy', '🍬', 'الحَلْوى'), named('game', '🎮', 'اللُّعْبَةُ'), named('tv', '📺', 'التِّلْفازُ')],
+    2,
+    2,
+    'المُسْلِمُ نَظيفٌ في بَدَنِهِ وَمَلْبَسِهِ وَمَكانِهِ دائِمًا',
+    d(15),
+    'tahara_body',
+    'حَوِّطْ وَسائِلَ النَّظافَةِ.',
+  ),
+  picture('tahara', 'clean', 'حوّط الصورة المعبّرة عن الطهارة.', ['brush-teeth'], ['toilet'], 1, () => `الطَّهارَةُ: ${MEANING_TAHARA}`, d(15), 'tahara_meaning', 'حَوِّطِ الصّورَةَ المُعَبِّرَةَ عَنِ الطَّهارَةِ.'),
+  order('tahara', 'loves', 'أعد ترتيب الكلمات لتكوّن جملة.', [txt('w1', 'اللهُ تَعالى'), txt('w2', 'يُحِبُّ'), txt('w3', 'المُتَطَهِّرينَ')], 'اللهُ تَعالى يُحِبُّ المُتَطَهِّرينَ', d(15), 'tahara_value'),
+
+  // 7. آداب الاستنجاء (الفقه، pp. 150–157) ─────────────────────────────────────
+  choose('istinja', 'meaning', 'الاسْتِنْجاءُ هُوَ:', MEANING_ISTINJA, [MEANING_IHTIRAM], `الاسْتِنْجاءُ: ${MEANING_ISTINJA}`, d(25), 'istinja_meaning'),
+  choose('istinja', 'hand', 'الاسْتِنْجاءُ يَكونُ بِاليَدِ:', 'اليُسْرى', ['اليُمْنى'], 'نَغْسِلُ مَوْضِعَ النَّجاسَةِ بِاليَدِ اليُسْرى حَتّى نَتَيَقَّنَ مِنْ نَظافَتِهِ', d(15), 'istinja_adab', { fixedOrder: true, shown: ['اليُسْرى', 'اليُمْنى'] }),
+  choose('istinja', 'religion', 'دينُنا الإِسْلامِيُّ يَدْعونا إِلى:', 'الطَّهارَةِ', ['النَّجاسَةِ'], 'دينُنا الإِسْلامِيُّ يَدْعونا إِلى الطَّهارَةِ', d(10), 'tahara_value', { fixedOrder: true, shown: ['النَّجاسَةِ', 'الطَّهارَةِ'] }),
+  choose('istinja', 'start', 'يَبْدَأُ المُسْلِمُ الاسْتِنْجاءَ بِـ......', 'الماءِ', ['المَناديلِ الوَرَقِيَّةِ'], 'البَدْءُ بِالماءِ، فَإِنْ لَمْ يَجِدْ فَبِما يَنوبُ عَنْهُ كَالمَناديلِ الوَرَقِيَّةِ', d(20), 'istinja_adab', { instruction: SAY.complete }),
+  choose('istinja', 'after', 'بَعْدَ الاسْتِنْجاءِ نَغْسِلُ ...... جَيِّدًا.', 'اليَدَ', ['الحِذاءَ'], 'مِنْ آدابِ الاسْتِنْجاءِ: غَسْلُ اليَدِ جَيِّدًا بَعْدَ الاسْتِنْجاءِ', d(15), 'istinja_adab', { instruction: SAY.complete }),
+  tf('istinja', 'meaning', 'الاسْتِنْجاءُ يَعْني تَنْظيفَ مَوْضِعِ خُروجِ البَوْلِ وَالغائِطِ بِالماءِ أَوْ بِما يَقومُ مَقامَهُ.', true, `الاسْتِنْجاءُ: ${MEANING_ISTINJA}`, d(20), 'istinja_meaning'),
+  tf('istinja', 'tissues-first', 'المُسْلِمُ يَبْدَأُ في الاسْتِنْجاءِ بِالمَناديلِ الوَرَقِيَّةِ ثُمَّ بِالماءِ.', false, 'المُسْلِمُ يَبْدَأُ في الاسْتِنْجاءِ بِالماءِ، فَإِنْ لَمْ يَجِدْهُ فَبِالمَناديلِ الوَرَقِيَّةِ', d(25), 'istinja_adab'),
+  tf('istinja', 'wash-hand', 'المُسْلِمُ يَغْسِلُ يَدَهُ جَيِّدًا بَعْدَ الاسْتِنْجاءِ.', true, 'مِنْ آدابِ الاسْتِنْجاءِ: غَسْلُ اليَدِ جَيِّدًا بَعْدَ الاسْتِنْجاءِ', d(10), 'istinja_adab'),
+  tf('istinja', 'right-hand', 'الاسْتِنْجاءُ يَكونُ بِاليَدِ اليُمْنى.', false, 'الاسْتِنْجاءُ يَكونُ بِاليَدِ اليُسْرى', d(20), 'istinja_adab'),
+  tf('istinja', 'paper', 'نَسْتَخْدِمُ المَناديلَ الوَرَقِيَّةَ إِذا لَمْ نَجِدِ الماءَ.', true, 'البَدْءُ بِالماءِ، فَإِنْ لَمْ يَجِدْ فَبِما يَنوبُ عَنْهُ كَالمَناديلِ الوَرَقِيَّةِ', d(20), 'istinja_tools'),
+  tf('istinja', 'tools', 'مِنْ وَسائِلِ الاسْتِنْجاءِ: الماءُ وَالمَناديلُ الوَرَقِيَّةُ.', true, 'وَسائِلُ الاسْتِنْجاءِ: الماءُ، وَالمَناديلُ الوَرَقِيَّةُ', d(15), 'istinja_tools'),
+  mark('istinja', 'tools', 'ضع علامة (✓) أسفل وسائل الاستنجاء، وعلامة (✗) أسفل غيرها.', pics(['tap', 'tissue']), [pic('shoe'), named('ball', '⚽', 'الكُرَةُ'), named('teddy', '🧸', 'الدُّبُّ اللُّعْبَةُ')], 2, 1, 'وَسائِلُ الاسْتِنْجاءِ: الماءُ، وَالمَناديلُ الوَرَقِيَّةُ', d(10), 'istinja_tools', 'tick', 'ضَعْ عَلامَةَ صَحٍّ أَسْفَلَ وَسائِلِ الاسْتِنْجاءِ.'),
+  picture('istinja', 'water', 'حوّط الصورة الدالة على أول ما نبدأ به في الاستنجاء.', ['tap'], ['tissue', 'shoe'], 2, () => 'نَبْدَأُ الاسْتِنْجاءَ بِالماءِ', d(20), 'istinja_adab', 'حَوِّطِ الصّورَةَ الدّالَّةَ عَلى أَوَّلِ ما نَبْدَأُ بِهِ في الاسْتِنْجاءِ.'),
+  match(
+    'istinja',
+    'meanings',
+    'صل الكلمة بمفهومها.',
+    [
+      ['txt:الاسْتِنْجاءُ', `txt:${MEANING_ISTINJA}`, 'الاسْتِنْجاءُ'],
+      ['txt:الاحْتِرامُ', `txt:${MEANING_IHTIRAM}`, 'الاحْتِرامُ'],
+    ],
+    `الاسْتِنْجاءُ: ${MEANING_ISTINJA}`,
+    d(25),
+    'istinja_meaning',
+  ),
+  order(
+    'istinja',
+    'adab',
+    'رتّب آداب الاستنجاء.',
+    [txt('a1', 'البَدْءُ بِالماءِ'), txt('a2', 'غَسْلُ مَوْضِعِ النَّجاسَةِ بِاليَدِ اليُسْرى'), txt('a3', 'غَسْلُ اليَدِ جَيِّدًا بَعْدَ الاسْتِنْجاءِ')],
+    'آدابُ الاسْتِنْجاءِ: البَدْءُ بِالماءِ، ثُمَّ غَسْلُ مَوْضِعِ النَّجاسَةِ بِاليَدِ اليُسْرى، ثُمَّ غَسْلُ اليَدِ جَيِّدًا',
+    d(30),
+    'istinja_adab',
+  ),
+  order('istinja', 'love', 'أعد ترتيب الكلمات لتكوّن جملة.', [txt('w1', 'أَنا مُسْلِمٌ'), txt('w2', 'أُحِبُّ'), txt('w3', 'الطَّهارَةَ')], 'أَنا مُسْلِمٌ أُحِبُّ الطَّهارَةَ', d(10), 'tahara_value'),
+
+  // 8. نسب الرسول محمد ﷺ (السيرة، pp. 158–165) ────────────────────────────────
+  choose('nasab', 'name', 'اسْمُ رَسولِنا ﷺ:', 'مُحَمَّدٌ', ['هاشِمٌ'], NASAB_FACT, d(10), 'nasab'),
+  choose('nasab', 'father', 'اسْمُ والِدِ الرَّسولِ ﷺ:', 'عَبْدُ اللهِ', ['عَبْدُ المُطَّلِبِ'], 'والِدُ الرَّسولِ ﷺ: عَبْدُ اللهِ، وَجَدُّهُ: عَبْدُ المُطَّلِبِ', d(15), 'nasab'),
+  choose('nasab', 'grandfather', 'جَدُّ الرَّسولِ ﷺ:', 'عَبْدُ المُطَّلِبِ', ['عَبْدُ اللهِ'], 'جَدُّ الرَّسولِ ﷺ: عَبْدُ المُطَّلِبِ، وَوالِدُهُ: عَبْدُ اللهِ', d(20), 'nasab'),
+  choose('nasab', 'mother', 'اسْمُ والِدَةِ الرَّسولِ ﷺ:', 'آمِنَةُ بِنْتُ وَهْبٍ', ['عَبْدُ مَنافٍ'], 'والِدَةُ الرَّسولِ ﷺ: آمِنَةُ بِنْتُ وَهْبٍ', d(15), 'nasab_mother'),
+  choose('nasab', 'tribe', 'يَنْتَمي الرَّسولُ ﷺ إِلى قَبيلَةِ:', 'قُرَيْشٍ', ['الطّائِفِ'], 'يَنْتَمي الرَّسولُ ﷺ إِلى قَبيلَةِ قُرَيْشٍ', d(15), 'quraysh'),
+  choose('nasab', 'city', 'عاشَتْ قَبيلَةُ قُرَيْشٍ في:', 'مَكَّةَ المُكَرَّمَةِ', ['المَدينَةِ المُنَوَّرَةِ', 'الطّائِفِ'], QURAYSH_FACT, d(20), 'quraysh'),
+  choose('nasab', 'work', 'اشْتَغَلَتْ قُرَيْشٌ بِـ......', 'التِّجارَةِ', ['الزِّراعَةِ'], QURAYSH_FACT, d(25), 'quraysh', { instruction: SAY.complete }),
+  choose('nasab', 'surah', 'سورَةٌ في القُرْآنِ الكَريمِ بِاسْمِ قَبيلَةِ الرَّسولِ ﷺ:', 'سورَةُ قُرَيْشٍ', ['سورَةُ النَّصْرِ'], 'نَزَلَتْ سورَةٌ في القُرْآنِ الكَريمِ بِاسْمِ قُرَيْشٍ، وَمِنْها كانَ الرَّسولُ ﷺ', d(20), 'quraysh'),
+  tf('nasab', 'famous', 'قُرَيْشٌ مِنْ أَشْهَرِ القَبائِلِ العَرَبِيَّةِ.', true, QURAYSH_FACT, d(15), 'quraysh'),
+  tf('nasab', 'makkah', 'عاشَتْ قُرَيْشٌ في مَكَّةَ بِجِوارِ الكَعْبَةِ.', true, QURAYSH_FACT, d(15), 'quraysh'),
+  tf('nasab', 'father', 'والِدُ الرَّسولِ ﷺ اسْمُهُ عَبْدُ المُطَّلِبِ.', false, 'والِدُ الرَّسولِ ﷺ: عَبْدُ اللهِ، وَجَدُّهُ: عَبْدُ المُطَّلِبِ', d(25), 'nasab'),
+  tf('nasab', 'surah', 'نَزَلَتْ سورَةٌ في القُرْآنِ الكَريمِ بِاسْمِ قُرَيْشٍ.', true, 'نَزَلَتْ سورَةٌ في القُرْآنِ الكَريمِ بِاسْمِ قُرَيْشٍ، وَمِنْها كانَ الرَّسولُ ﷺ', d(20), 'quraysh'),
+  tf('nasab', 'mother', 'والِدَةُ الرَّسولِ ﷺ: آمِنَةُ بِنْتُ وَهْبٍ.', true, 'والِدَةُ الرَّسولِ ﷺ: آمِنَةُ بِنْتُ وَهْبٍ', d(15), 'nasab_mother'),
+  match(
+    'nasab',
+    'family',
+    'صل الاسم وصلة قرابته بالرسول محمد ﷺ.',
+    [
+      ['txt:عَبْدُ المُطَّلِبِ', 'txt:جَدُّ الرَّسولِ ﷺ', 'عَبْدُ المُطَّلِبِ'],
+      ['txt:عَبْدُ اللهِ', 'txt:أَبو الرَّسولِ ﷺ', 'عَبْدُ اللهِ'],
+      ['txt:آمِنَةُ', 'txt:أُمُّ الرَّسولِ ﷺ', 'آمِنَةُ'],
+    ],
+    'عَبْدُ المُطَّلِبِ جَدُّ الرَّسولِ ﷺ، وَعَبْدُ اللهِ أَبوهُ، وَآمِنَةُ أُمُّهُ',
+    d(25),
+    'nasab',
+  ),
+  order(
+    'nasab',
+    'line',
+    'رتّب نسب الرسول محمد ﷺ.',
+    [txt('n1', 'مُحَمَّدُ'), txt('n2', 'بْنُ عَبْدِ اللهِ'), txt('n3', 'بْنِ عَبْدِ المُطَّلِبِ'), txt('n4', 'بْنِ هاشِمٍ')],
+    NASAB_FACT,
+    d(30),
+    'nasab',
+  ),
+  picture('nasab', 'kaaba', 'حوّط الصورة الدالة على المكان الذي عاشت فيه قبيلة قريش.', ['kaaba'], ['madinah'], 1, () => QURAYSH_FACT, d(20), 'quraysh', 'حَوِّطِ الصّورَةَ الدّالَّةَ عَلى المَكانِ الَّذي عاشَتْ فيهِ قَبيلَةُ قُرَيْشٍ.'),
+
+  // 9. الاحترام (التهذيب، pp. 166–171) ────────────────────────────────────────
+  cloze('ihtiram', 'saghir', 'ihtiram', 'صَغيرَنا', 'بَيْتَنا', 'لَيْسَ مِنّا مَنْ لَمْ يَرْحَمْ صَغيرَنا، وَيُوَقِّرْ كَبيرَنا', d(15), 'hadith_ihtiram'),
+  cloze('ihtiram', 'kabir', 'ihtiram', 'كَبيرَنا', 'طَعامَنا', 'لَيْسَ مِنّا مَنْ لَمْ يَرْحَمْ صَغيرَنا، وَيُوَقِّرْ كَبيرَنا', d(15), 'hadith_ihtiram'),
+  cloze('ihtiram', 'yarham', 'ihtiram', 'يَرْحَمْ', 'يَلْعَبْ', 'لَيْسَ مِنّا مَنْ لَمْ يَرْحَمْ صَغيرَنا: نَرْحَمُ الصِّغارَ', d(25), 'hadith_ihtiram'),
+  cloze('ihtiram', 'yuwaqqir', 'ihtiram', 'يُوَقِّرْ', 'يَتْرُكْ', 'وَيُوَقِّرْ كَبيرَنا: يَحْتَرِمُ الكِبارَ', d(25), 'hadith_ihtiram'),
+  choose('ihtiram', 'meaning', 'الاحْتِرامُ: أَنْ نَتَعامَلَ بِـ...... وَخُلُقٍ حَسَنٍ مَعَ الآخَرينَ.', 'أَدَبٍ', ['غَضَبٍ'], `الاحْتِرامُ: ${MEANING_IHTIRAM}`, d(15), 'ihtiram_meaning', { instruction: SAY.complete }),
+  choose('ihtiram', 'yuwaqqir', 'مَعْنى كَلِمَةِ (يُوَقِّرُ):', 'يَحْتَرِمُ', ['يَضْحَكُ'], 'يُوَقِّرُ: يَحْتَرِمُ', d(20), 'hadith_ihtiram'),
+  choose('ihtiram', 'self', 'مِنِ احْتِرامِ النَّفْسِ:', 'الاهْتِمامُ بِالنَّظافَةِ وَالمَظْهَرِ وَالسُّلوكِ', ['التَّفاهُمُ وَتَقَبُّلُ الآخَرينَ'], 'احْتِرامُ النَّفْسِ: الاهْتِمامُ بِالنَّظافَةِ وَالمَظْهَرِ وَالسُّلوكِ', d(30), 'ihtiram_forms'),
+  tf('ihtiram', 'meaning', 'الاحْتِرامُ: أَنْ نَتَعامَلَ بِأَدَبٍ وَخُلُقٍ حَسَنٍ مَعَ الآخَرينَ.', true, `الاحْتِرامُ: ${MEANING_IHTIRAM}`, d(10), 'ihtiram_meaning'),
+  tf('ihtiram', 'interrupt', 'نُقاطِعُ الكِبارَ عِنْدَما يَتَكَلَّمونَ.', false, 'نُنْصِتُ لِلْكِبارِ وَلا نُقاطِعُهُمْ', d(10), 'ihtiram_forms'),
+  tf('ihtiram', 'rules', 'مِنِ احْتِرامِ القَواعِدِ: الالْتِزامُ بِقَوانينِ البَيْتِ وَالمَدْرَسَةِ وَالدَّوْلَةِ.', true, 'احْتِرامُ القَواعِدِ وَالآدابِ العامَّةِ: الالْتِزامُ بِقَوانينِ البَيْتِ وَالمَدْرَسَةِ وَالدَّوْلَةِ', d(20), 'ihtiram_forms'),
+  tf('ihtiram', 'mock', 'نَسْخَرُ مِنَ الآخَرينَ وَنُحْرِجُهُمْ.', false, 'احْتِرامُ الآخَرينَ: التَّفاهُمُ وَتَقَبُّلُ الآخَرينَ دونَ إِحْراجِهِمْ', d(10), 'ihtiram_forms'),
+  tf('ihtiram', 'greet', 'نَبْدَأُ الكِبارَ بِالسَّلامِ عَلَيْهِمْ.', true, 'مِنْ مَظاهِرِ الاحْتِرامِ: أَبْدَأُ بِالسَّلامِ عَلَيْهِمْ، وَأُفْسِحُ لَهُمْ في المَجْلِسِ', d(10), 'ihtiram_forms'),
+  match(
+    'ihtiram',
+    'forms',
+    'صل صور الاحترام بالمظهر المعبّر عنه.',
+    [
+      ['txt:احْتِرامُ النَّفْسِ', 'txt:الاهْتِمامُ بِالنَّظافَةِ وَالمَظْهَرِ وَالسُّلوكِ', 'احْتِرامُ النَّفْسِ'],
+      ['txt:احْتِرامُ الوالِدَيْنِ وَكِبارِ السِّنِّ', 'txt:التَّأَدُّبُ مَعَهُما بِالقَوْلِ وَالسُّلوكِ', 'احْتِرامُ الوالِدَيْنِ وَكِبارِ السِّنِّ'],
+      ['txt:احْتِرامُ القَواعِدِ وَالآدابِ العامَّةِ', 'txt:الالْتِزامُ بِقَوانينِ البَيْتِ وَالمَدْرَسَةِ وَالدَّوْلَةِ', 'احْتِرامُ القَواعِدِ وَالآدابِ العامَّةِ'],
+      ['txt:احْتِرامُ الآخَرينَ', 'txt:التَّفاهُمُ وَتَقَبُّلُ الآخَرينَ دونَ إِحْراجِهِمْ', 'احْتِرامُ الآخَرينَ'],
+    ],
+    'لِلاحْتِرامِ صُوَرٌ: احْتِرامُ النَّفْسِ، وَالوالِدَيْنِ وَكِبارِ السِّنِّ، وَالقَواعِدِ، وَالآخَرينَ',
+    d(30),
+    'ihtiram_forms',
+    3,
+  ),
+  match(
+    'ihtiram',
+    'pictures',
+    'صل الجمل بالصورة الدالة على مظاهر الاحترام.',
+    [
+      ['txt:أَبْدَأُ بِالسَّلامِ عَلَيْهِمْ', 'pic:greet', 'أَبْدَأُ بِالسَّلامِ عَلَيْهِمْ'],
+      ['txt:أُفْسِحُ لَهُمْ في المَجْلِسِ', 'pic:make-space', 'أُفْسِحُ لَهُمْ في المَجْلِسِ'],
+      ['txt:أُنْصِتُ لَهُمْ وَلا أُقاطِعُهُمْ', 'pic:listen-elder', 'أُنْصِتُ لَهُمْ وَلا أُقاطِعُهُمْ'],
+    ],
+    'مِنْ مَظاهِرِ الاحْتِرامِ: أَبْدَأُ بِالسَّلامِ، وَأُفْسِحُ لَهُمْ في المَجْلِسِ، وَأُنْصِتُ لَهُمْ',
+    d(25),
+    'ihtiram_forms',
+  ),
+  circle('ihtiram', 'manners', 'حوّط الصور الدالة على مظاهر الاحترام.', pics(['greet', 'make-space', 'listen-elder', 'respect-elders']), pics(['kids-mock', 'kids-fight', 'litter-walk']), 2, 2, 'مِنْ مَظاهِرِ الاحْتِرامِ: أَبْدَأُ بِالسَّلامِ، وَأُفْسِحُ لَهُمْ في المَجْلِسِ، وَأُنْصِتُ لَهُمْ', d(15), 'ihtiram_forms', 'حَوِّطِ الصُّوَرَ الدّالَّةَ عَلى مَظاهِرِ الاحْتِرامِ.'),
+  mark(
+    'ihtiram',
+    'self',
+    'ضع علامة (✓) أسفل مظاهر احترامك لنفسك، وعلامة (✗) أسفل غيرها.',
+    [named('clean', '🧼', 'اهْتِمامي بِنَظافَتي'), named('polite', '🗣️', 'أَتَأَدَّبُ في حَديثي'), pic('respect-self')],
+    [named('ignore', '🙉', 'أَتَجاهَلُ مَنْ يُكَلِّمُني'), pic('kids-mock')],
+    2,
+    1,
+    'احْتِرامُ النَّفْسِ: الاهْتِمامُ بِالنَّظافَةِ وَالمَظْهَرِ وَالسُّلوكِ',
+    d(20),
+    'ihtiram_forms',
+    'tick',
+    'ضَعْ عَلامَةَ صَحٍّ أَسْفَلَ مَظاهِرِ احْتِرامِ النَّفْسِ.',
+  ),
+  order('ihtiram', 'self', 'أعد ترتيب الكلمات لتكوّن جملة.', [txt('w1', 'أَحْتَرِمُ'), txt('w2', 'نَفْسي'), txt('w3', 'وَالآخَرينَ')], 'أَحْتَرِمُ نَفْسي وَالآخَرينَ', d(15), 'ihtiram_value'),
+
+  // 10. سورة الكافرون (الدرس التاسع، pp. 73–78) ────────────────────────────────
+  ayat('kafirun', d(35)),
+  ...[1, 2, 3, 4, 6].map((n) => verseGap('kafirun', n, d(n === 1 || n === 6 ? 20 : 30))),
+  ...[1, 3, 5].map((n) => nextVerse('kafirun', n, d(30))),
+  listen('kafirun', 1, d(15)),
+  listen('kafirun', 6, d(20)),
+  meaning('kafirun', 'kafirun', K1![2]!, 'الَّذينَ يَعْبُدونَ غَيْرَ اللهِ تَعالى', ['نَهْرٌ في الجَنَّةِ', 'جَماعاتٌ'], d(20)),
+  surahType('kafirun', true, d(15)),
+  count('kafirun', 'verses', 'لوّن عدد آيات سورة الكافرون.', 6, [4, 5, 6], 'سورَةُ الكافِرونَ سِتُّ آياتٍ', d(15), 'verse_count'),
+  hub('kafirun', d(25)),
+  choose('kafirun', 'virtue', 'سورَةُ الكافِرونَ تَعْدِلُ:', 'رُبُعَ القُرْآنِ الكَريمِ', ['نِصْفَ القُرْآنِ الكَريمِ'], 'فَضْلُ سورَةِ الكافِرونَ: تَعْدِلُ رُبُعَ القُرْآنِ الكَريمِ', d(20), 'surah_virtue'),
+  choose('kafirun', 'meaning', 'أَمَرَ اللهُ عَزَّ وَجَلَّ نَبِيَّهُ ﷺ أَنْ يَتَبَرَّأَ مِنْ:', 'عِبادَةِ الأَصْنامِ', ['الصَّلاةِ'], 'أَمَرَ اللهُ عَزَّ وَجَلَّ نَبِيَّهُ ﷺ أَنْ يَتَبَرَّأَ مِنْ عِبادَةِ الأَصْنامِ وَالأَوْثانِ الَّتي يَعْبُدُها الكافِرونَ', d(25), 'overall_meaning'),
+  choose('kafirun', 'night', 'أَقْرَأُ سورَةَ الكافِرونَ قَبْلَ ......', 'النَّوْمِ', ['اللَّعِبِ'], 'أَقْرَأُ سورَةَ الكافِرونَ قَبْلَ النَّوْمِ لَيْلًا، فَفيها بَراءَةٌ مِنَ الشِّرْكِ', d(20), 'value', { instruction: SAY.complete }),
+  tf('kafirun', 'makki', 'سورَةُ الكافِرونَ مَكِّيَّةٌ.', true, 'سورَةُ الكافِرونَ مَكِّيَّةٌ', d(15), 'surah_type'),
+  tf('kafirun', 'six', 'عَدَدُ آياتِ سورَةِ الكافِرونَ سِتُّ آياتٍ.', true, 'عَدَدُ آياتِ سورَةِ الكافِرونَ سِتُّ آياتٍ', d(10), 'verse_count'),
+  tf('kafirun', 'quarter', 'سورَةُ الكافِرونَ تَعْدِلُ رُبُعَ القُرْآنِ الكَريمِ.', true, 'فَضْلُ سورَةِ الكافِرونَ: تَعْدِلُ رُبُعَ القُرْآنِ الكَريمِ', d(20), 'surah_virtue'),
+  tf('kafirun', 'kafirun', 'الكافِرونَ: الَّذينَ يَعْبُدونَ اللهَ وَحْدَهُ.', false, 'الكافِرونَ: الَّذينَ يَعْبُدونَ غَيْرَ اللهِ تَعالى', d(25), 'word_meaning'),
+  letter(
+    'kafirun',
+    'dal',
+    'حوّط حرف الدال (د).',
+    [
+      { id: 'dal', art: 'big:د', label: 'د' },
+      { id: 'dhal', art: 'big:ذ', label: 'ذ' },
+      { id: 'ra', art: 'big:ر', label: 'ر' },
+    ],
+    'dal',
+    'حَرْفُ الدّالِ: دَ دُ دِ، كَما في كَلِمَتَيْ أَعْبُدُ وَدينِكُمْ',
+    [clip.letter('dal')],
+    d(15),
+  ),
+  letter('kafirun', 'dal-word', 'حوّط الكلمة التي فيها حرف الدال (د).', [qw('o1', K6![1]!), qw('o2', K6![0]!), qw('o3', K1![0]!)], 'o1', 'حَرْفُ الدّالِ في كَلِمَةِ دينُكُمْ', [clip.letter('dal')], d(20)),
+
+  // 11. سورة الكوثر (الدرس العاشر، pp. 79–84) ──────────────────────────────────
+  ayat('kawthar', d(25)),
+  ...[1, 2, 3].map((n) => verseGap('kawthar', n, d(n === 1 ? 15 : 25))),
+  ...[1, 2].map((n) => nextVerse('kawthar', n, d(25))),
+  listen('kawthar', 1, d(15)),
+  listen('kawthar', 3, d(20)),
+  meaning('kawthar', 'kawthar', W1![2]!, 'نَهْرٌ في الجَنَّةِ', ['اذْبَحْ', 'كارِهُكَ'], d(15)),
+  meaning('kawthar', 'inhar', W2![2]!, 'اذْبَحْ', ['نَهْرٌ في الجَنَّةِ', 'مَنْ لا وَلَدَ لَهُ'], d(20)),
+  meaning('kawthar', 'shaniak', W3![1]!, 'كارِهُكَ', ['اذْبَحْ', 'نَهْرٌ في الجَنَّةِ'], d(25)),
+  meaning('kawthar', 'abtar', W3![3]!, 'مَنْ لا وَلَدَ لَهُ', ['كارِهُكَ', 'اذْبَحْ'], d(25)),
+  match(
+    'kawthar',
+    'meaning-words',
+    SAY.meaning,
+    [
+      [`qw:${W1![2]}`, 'txt:نَهْرٌ في الجَنَّةِ', W1![2]!],
+      [`qw:${W2![2]}`, 'txt:اذْبَحْ', W2![2]!],
+      [`qw:${W3![1]}`, 'txt:كارِهُكَ', W3![1]!],
+      [`qw:${W3![3]}`, 'txt:مَنْ لا وَلَدَ لَهُ', W3![3]!],
+    ],
+    'الكَوْثَرُ: نَهْرٌ في الجَنَّةِ، وَانْحَرْ: اذْبَحْ، وَشانِئَكَ: كارِهُكَ، وَالأَبْتَرُ: مَنْ لا وَلَدَ لَهُ',
+    d(30),
+    'word_meaning',
+    3,
+  ),
+  picture('kawthar', 'river', 'حوّط الصورة الدالة على معنى كلمة (الكوثر).', ['river', 'river-cartoon'], ['sun', 'camels', 'house', 'tree'], 2, () => 'الكَوْثَرُ: نَهْرٌ في الجَنَّةِ', d(15), 'word_meaning', 'حَوِّطِ الصّورَةَ الدّالَّةَ عَلى مَعْنى كَلِمَةِ الكَوْثَرِ.'),
+  picture('kawthar', 'prayer', 'حوّط العبادة التي أمر الله تعالى بها في سورة الكوثر.', ['sujood', 'pray-rug'], ['give-poor', 'quran-read'], 1, () => 'فَصَلِّ لِرَبِّكَ وَانْحَرْ: أَمَرَ اللهُ تَعالى بِالصَّلاةِ وَالذَّبْحِ لَهُ وَحْدَهُ', d(20), 'overall_meaning', 'حَوِّطِ العِبادَةَ الَّتي أَمَرَ اللهُ تَعالى بِها في سورَةِ الكَوْثَرِ.'),
+  surahType('kawthar', true, d(15)),
+  count('kawthar', 'verses', 'لوّن عدد آيات سورة الكوثر.', 3, [3, 4, 5], 'سورَةُ الكَوْثَرِ ثَلاثُ آياتٍ', d(10), 'verse_count'),
+  hub('kawthar', d(25)),
+  choose('kawthar', 'glad', 'بِماذا تُبَشِّرُ سورَةُ الكَوْثَرِ النَّبِيَّ ﷺ؟', 'بِنَهْرِ الكَوْثَرِ', ['بِفَتْحِ مَكَّةَ'], 'السّورَةُ تُبَشِّرُ النَّبِيَّ ﷺ بِنَهْرِ الكَوْثَرِ، الخَيْرِ الكَثيرِ الَّذي اخْتَصَّهُ اللهُ تَعالى بِهِ يَوْمَ القِيامَةِ', d(20), 'overall_meaning'),
+  choose('kawthar', 'owner', 'صاحِبُ نَهْرِ الكَوْثَرِ:', 'الرَّسولُ مُحَمَّدٌ ﷺ', ['أَبو لَهَبٍ'], 'الرَّسولُ مُحَمَّدٌ ﷺ صاحِبُ نَهْرِ الكَوْثَرِ', d(15), 'overall_meaning'),
+  choose('kawthar', 'value', 'مِنْ طاعَةِ اللهِ تَعالى: أَذْهَبُ مَعَ والِدي لِشِراءِ ......', 'الأُضْحِيَةِ', ['اللُّعْبَةِ'], 'القيمَةُ: الطّاعَةُ، أَذْهَبُ مَعَ والِدي لِشِراءِ الأُضْحِيَةِ', d(20), 'value', { instruction: SAY.complete }),
+  tf('kawthar', 'makki', 'سورَةُ الكَوْثَرِ مَكِّيَّةٌ.', true, 'سورَةُ الكَوْثَرِ مَكِّيَّةٌ', d(15), 'surah_type'),
+  tf('kawthar', 'three', 'عَدَدُ آياتِ سورَةِ الكَوْثَرِ ثَلاثُ آياتٍ.', true, 'عَدَدُ آياتِ سورَةِ الكَوْثَرِ ثَلاثُ آياتٍ', d(10), 'verse_count'),
+  tf('kawthar', 'river', 'الكَوْثَرُ: نَهْرٌ في الجَنَّةِ.', true, 'الكَوْثَرُ: نَهْرٌ في الجَنَّةِ', d(15), 'word_meaning'),
+  tf('kawthar', 'shaniak', 'مَعْنى شانِئَكَ: صَديقُكَ.', false, 'مَعْنى شانِئَكَ: كارِهُكَ', d(25), 'word_meaning'),
+  letter(
+    'kawthar',
+    'ra',
+    'حوّط حرف الراء (ر).',
+    [
+      { id: 'dal', art: 'big:د', label: 'د' },
+      { id: 'ra', art: 'big:ر', label: 'ر' },
+      { id: 'zay', art: 'big:ز', label: 'ز' },
+    ],
+    'ra',
+    'حَرْفُ الرّاءِ: رَ رُ رِ، كَما في كَلِمَتَيِ الكَوْثَرَ وَالأَبْتَرُ',
+    [clip.letter('ra')],
+    d(15),
+  ),
+  letter('kawthar', 'ra-word', 'حوّط الكلمة التي فيها حرف الراء (ر).', [qw('o1', W1![2]!), qw('o2', W1![0]!), qw('o3', W3![2]!)], 'o1', 'حَرْفُ الرّاءِ في كَلِمَةِ الكَوْثَرَ', [clip.letter('ra')], d(20)),
 ]
 
 /** The questions, with each «if recorded» explanation kept only when those words are recorded anyway. */
@@ -939,8 +1310,8 @@ export const QUESTIONS: Question[] = BUILT.map((question) => ({
 /** Several ways for each moment, dealt so none comes twice running. No «…», Kuwaiti words, nobody addressed as a girl or a boy. */
 export const AR_LINES = {
   welcome: ['هلا والله! نختار درس ونبدا.', 'حياكم! وين نبدا اليوم؟', 'يلا، أي درس نختار؟'],
-  'intro-islamic': ['نموذج اختبار التربية الإسلامية، أسئلته مثل ورقة المدرسة، يلا نبدا!', 'هذا مثل اختبار يوم الثلاثا، نحله مع بعض.'],
-  'intro-quran': ['نموذج اختبار القرآن الكريم، أسئلة من سورة المسد وسورة النصر.', 'نتدرب على اختبار يوم الأربعا، يلا نبدا!'],
+  'intro-islamic': ['نموذج اختبار التربية الإسلامية، أسئلته مثل ورقة المدرسة، يلا نبدا!', 'هذا مثل اختبار يوم الاثنين، نحله مع بعض.'],
+  'intro-quran': ['نموذج اختبار القرآن الكريم، أسئلة من السور الأربع.', 'نتدرب على اختبار يوم الثلاثا، يلا نبدا!'],
   review: ['خلنا نشوف الجواب مع بعض.', 'نتعلمها الحين، والمرة الياية تصير أسهل.'],
   again: ['نجرب وحدة غيرها!', 'نحاول مرة ثانية!'],
   'done-great': ['نتيجة حلوة وايد، ما شاء الله!', 'خلصنا الجولة بنتيجة تفرح!'],

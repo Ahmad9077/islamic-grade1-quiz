@@ -8,8 +8,8 @@ test('home has the two subjects of the school card, each with its day, its lesso
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
   await expect(page.locator('.subject-block')).toHaveCount(2)
   await expect(page.locator('.section-date')).toHaveText([SUBJECTS.islamic.date, SUBJECTS.quran.date])
-  await expect(page.locator('.subject-islamic .topic-card')).toHaveCount(3)
-  await expect(page.locator('.subject-quran .topic-card')).toHaveCount(2)
+  await expect(page.locator('.subject-islamic .topic-card')).toHaveCount(7)
+  await expect(page.locator('.subject-quran .topic-card')).toHaveCount(4)
   await expect(page.locator('.topic-card-title')).toHaveText(TOPICS.map((topic) => topic.title))
   await expect(page.locator('.test-banner')).toHaveCount(2)
   await expect(page.locator('.source-note')).toContainText('tanzil.net')
@@ -47,7 +47,7 @@ test('a full round gives feedback, stars and a review of misses', async ({ page 
   await expect(page.locator('.topic-card[data-topic="iman"] .star-icon.is-filled')).toHaveCount(2)
 })
 
-test('the Islamic mock test opens with the hadith, then two numbered ✓/✗ sentences', async ({ page }) => {
+test('the Islamic mock test opens with the hadiths, then three numbered ✓/✗ sentences', async ({ page }) => {
   test.setTimeout(120_000)
   await start(page)
   await page.locator('.test-banner[data-test="islamic"]').click()
@@ -59,21 +59,21 @@ test('the Islamic mock test opens with the hadith, then two numbered ✓/✗ sen
       await expect(page.locator('.paper-pill')).toHaveText(/السؤال الأول/)
       await expect(page.locator('.hadith-blank')).toBeVisible()
     }
-    if (n === 2 || n === 3) {
+    if (n >= 3 && n <= 5) {
       expect(question.format).toBe('tf')
       await expect(page.locator('.paper-pill')).toHaveText(/السؤال الثاني/)
-      await expect(page.locator('.statement-number')).toHaveText(n === 2 ? '١' : '٢')
+      await expect(page.locator('.statement-number')).toHaveText(['١', '٢', '٣'][n - 3]!)
     }
     const answered = await answer(page, true)
     topics.add(answered.topic)
     if (n === 0) await expect(page.locator('.hadith-blank .ink-word')).toBeVisible()
     await page.locator('.next-button').click()
   }
-  expect(topics).toEqual(new Set(['khaliq', 'iman', 'tawhid']))
-  await expect(page.locator('.results-number')).toHaveText('٩')
+  expect(topics.size).toBeGreaterThanOrEqual(6)
+  await expect(page.locator('.results-number')).toHaveText('١٣')
 })
 
-test('the Quran mock test opens with completing a verse, and keeps to the two surahs', async ({ page }) => {
+test('the Quran mock test opens with completing a verse, and covers the four surahs', async ({ page }) => {
   test.setTimeout(150_000)
   await start(page)
   await page.locator('.test-banner[data-test="quran"]').click()
@@ -85,7 +85,7 @@ test('the Quran mock test opens with completing a verse, and keeps to the two su
       await expect(page.locator('.verse-card .verse-blank')).toBeVisible()
       await expect(page.locator('.verse-card .aya-marker')).toBeVisible()
     }
-    if (n === 2) {
+    if (n === 3) {
       expect(question.format).toBe('ayat')
       await expect(page.locator('.order-verses .order-item')).toHaveCount(question.options.length)
     }
@@ -95,8 +95,8 @@ test('the Quran mock test opens with completing a verse, and keeps to the two su
     await noHorizontalScroll(page)
     await page.locator('.next-button').click()
   }
-  expect(topics).toEqual(new Set(['masad', 'nasr']))
-  await expect(page.locator('.results-number')).toHaveText('٨')
+  expect(topics).toEqual(new Set(['masad', 'nasr', 'kafirun', 'kawthar']))
+  await expect(page.locator('.results-number')).toHaveText('١٢')
 })
 
 test('«صح» comes before «خطأ», on the right where reading starts', async ({ page }) => {
@@ -151,4 +151,28 @@ test('every lesson fits the screen, whatever the question style', async ({ page 
   }
   expect(kinds.size).toBeGreaterThanOrEqual(4)
   expect(QUESTIONS.length).toBeGreaterThan(100)
+})
+
+test('Al-Kafirun’s verses 3 and 5 read the same, so either may take either place', async ({ page }) => {
+  test.setTimeout(150_000)
+  await start(page)
+  await page.locator('.topic-card[data-topic="kafirun"]').click()
+  // A lesson round draws eight of the lesson's questions: play rounds until the ordering one comes.
+  for (let n = 0; n < 40; n += 1) {
+    const { question } = await current(page)
+    if (question.key === 'kafirun:ayat-order') {
+      const section = page.locator('section.question')
+      for (const id of ['v1', 'v2', 'v5', 'v4', 'v3', 'v6']) await section.locator(`.order-item[data-option="${id}"]`).click()
+      await expect(page.locator('.feedback-good')).toBeVisible()
+      await expect(section.locator('.order-item.shake')).toHaveCount(0)
+      return
+    }
+    await answer(page, true)
+    await page.locator('.next-button').click()
+    if (await page.locator('.results-card').isVisible()) {
+      await page.getByRole('button', { name: /الدروس/ }).click()
+      await page.locator('.topic-card[data-topic="kafirun"]').click()
+    }
+  }
+  throw new Error('no ordering question came up')
 })

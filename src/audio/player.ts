@@ -1,3 +1,4 @@
+import { audioSource } from '../data/catalog'
 import { audioContext, onAudioReset } from './context'
 
 const AUDIO_REVISION = 'layla-maryam-alafasy-v5-2026-11-19'
@@ -36,6 +37,9 @@ export class Narrator {
   }
 
   url(clip: string): string {
+    // Al-Kafirun and Al-Kawthar are recited from verses.quran.com, as on the Hub's Quran pages.
+    const source = audioSource(clip)
+    if (source) return source.remote
     return `${this.baseUrl}audio/${clip}.mp3?v=${AUDIO_REVISION}`
   }
 

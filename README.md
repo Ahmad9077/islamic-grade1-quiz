@@ -1,15 +1,21 @@
 # التربية الإسلامية - الأول الابتدائي
 
-A test-only practice site for the school's second test card «اختبار مادة التربية الإسلامية والقرآن الكريم
-للصف الأول الابتدائي». It has two subjects, each with its own lessons and mock test:
+A test-only practice site for the school's final test card «محتوى الاختبار النهائي للصف الأول» (مدرسة ابتدائية
+للبنات). It has two subjects, each with its own lessons and mock test:
 
 | Day | Subject | Lesson | Book |
 | --- | --- | --- | --- |
-| Tue 24 Nov 2026 | التربية الإسلامية | «اللهُ تعالى الخالقُ المصوِّر» (العقيدة) | section two, unit 3, pp. 110–119 |
+| Mon 7 Dec 2026 | التربية الإسلامية | «اللهُ تعالى الخالقُ المصوِّر» (العقيدة) | section two, unit 3, pp. 110–119 |
 | | | «أركان الإيمان» (الحديث: «أن تؤمن بالله وملائكته…») | pp. 120–127 |
 | | | «كلمة التوحيد» (الحديث: «ما من عبد قال: لا إله إلا الله…») | pp. 128–135 |
-| Wed 25 Nov 2026 | القرآن الكريم | «سورة المسد» (lesson 7) | Quran book, unit 3, pp. 57–62 |
+| | | «الطهارة» (الفقه، «الطهور شطر الإيمان») | pp. 136–142 |
+| | | «آداب الاستنجاء» (الفقه) | unit 4, pp. 150–157 |
+| | | «نسب الرسول محمد ﷺ» (السيرة) | pp. 158–165 |
+| | | «الاحترام» (الحديث: «ليس منا من لم يرحم صغيرنا…») | pp. 166–171 |
+| Tue 8 Dec 2026 | القرآن الكريم | «سورة المسد» (lesson 7) | Quran book, unit 3, pp. 57–62 |
 | | | «سورة النصر» (lesson 8) | pp. 63–67 |
+| | | «سورة الكافرون» (lesson 9) | unit 4, pp. 73–78 |
+| | | «سورة الكوثر» (lesson 10) | pp. 79–84 |
 
 The books are the Ministry's Grade 1 term 1 books, saved in iCloud `Claude/Books/` («Islamic Education
 Grade 1 - Term 1» PDF page = printed + 3 for section two; «Quran Grade 1 - Term 1» PDF page = printed + 1).
@@ -20,12 +26,14 @@ choices, «صل» boards, circling and marking pictures, «لوّن» (numbers, 
 creatures blue), «رتّب» words and the six pillars of faith, and for the Quran: complete the verse, number
 the verses, the next verse, listen and name the surah, word meanings, Makki or Madani, the number of
 verses, «صل سورة … بمكملاتها» (the book's star), where a word comes in the surah, the reason it came
-down, and the lesson's tajweed letter (ج, خ). 119 questions; the old book-one questions were removed.
+down, and the lesson's tajweed letter (ج, خ, د, ر). 238 questions (the second test's 119 and 119 new ones).
 
 The Quran text is Tanzil's (Uthmani 1.1, the same files as the Hub's Quran pages), copied verbatim into
 `src/data/quran.ts` and checked against `src/data/tanzil/*.json` by a unit test. The verses are heard only
-in Sheikh Mishary Rashid Alafasy's recitation (`public/audio/quran/`, from verses.quran.com as the Hub
-uses); no Quran text is ever sent to a speech engine. Font: Scheherazade New (OFL, `public/fonts/`).
+in Sheikh Mishary Rashid Alafasy's recitation: Al-Masad and An-Nasr from `public/audio/quran/`, Al-Kafirun
+and Al-Kawthar streamed from verses.quran.com exactly as the Hub's Quran pages play them (`audioSource()`);
+no Quran text is ever sent to a speech engine. Al-Kafirun's verses 3 and 5 read the same, so the order board
+accepts either in either place and no question offers both. Font: Scheherazade New (OFL, `public/fonts/`).
 
 Voices (ElevenLabs eleven_v4, 19 November 2026, about 1,490 credits): Maryam (Kuwaiti, no diacritics) says
 what to do in several ways per style and cheers (Kuwaiti only, none copied from the other quizzes, no «…»),
@@ -34,7 +42,9 @@ the du'a, the sentences and the written choices. The letter names «حرف ال�
 earlier recordings. Every clip was checked with local whisper and the breath scan (`scripts/check-*.py`).
 
 ## Status
-Preview built 19 November 2026 (branch `test-2026-11-24`). Not published, not registered, not assigned.
+Final test published 2 December 2026 at https://haya-nt3lm.com/islamic-grade1-quiz/ (Hub migration 036). The new
+lessons' sentences are read by Layla once the voice credits renew; until then they are read on screen. Not assigned
+to any account by Claude.
 
 ## Development
 ```bash
