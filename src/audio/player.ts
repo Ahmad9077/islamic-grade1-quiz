@@ -1,7 +1,7 @@
 import { audioSource } from '../data/catalog'
 import { audioContext, onAudioReset } from './context'
 
-const AUDIO_REVISION = 'layla-maryam-alafasy-v5-2026-11-19'
+const AUDIO_REVISION = 'layla-maryam-alafasy-v6-2026-12-04'
 // A clip that fails to download (a weak connection) is tried again before it is skipped.
 const LOAD_ATTEMPTS = 3
 const OPTION_GAP_MS = 320

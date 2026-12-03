@@ -36,8 +36,8 @@ SPEED = {
     'fs/s/': 0.86,
     'ar/q/': 0.94, 'ar/ui/': 0.96,
 }
-SAFETY_MARGIN = 400
-CREDITS_PER_CHAR = 0.34
+SAFETY_MARGIN = 60
+CREDITS_PER_CHAR = 0.24
 
 
 def api_key():
