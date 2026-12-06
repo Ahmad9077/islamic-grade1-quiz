@@ -3835,3 +3835,104 @@ html,
 body {
   overflow-x: clip;
 }
+
+/* ── سعود's page: nothing to read, so the question's head is one wide «اسمع السؤال» button ── */
+.hear-again {
+  flex: 1 1 180px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 4px 18px 6px;
+  border: var(--edge);
+  border-radius: 999px;
+  background: var(--tone);
+  box-shadow: 0 4px 0 var(--ink);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 4.6vw, 1.4rem);
+  line-height: 1.4;
+}
+
+.hear-again svg {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+
+.hear-again.is-speaking .speaker-wave {
+  animation: wave 0.9s ease-in-out infinite;
+}
+
+.hear-again.is-speaking .wave-2 {
+  animation-delay: 0.2s;
+}
+
+/* A word he hears, on a big card like the picture cards: no paper brackets, easy to tap. */
+.is-simple .question .option.option-txt {
+  min-height: clamp(104px, 22vw, 168px);
+  padding: 14px 16px;
+  border-radius: 30px;
+}
+
+.is-simple .option-txt .option-art {
+  font-size: clamp(1.45rem, 5.6vw, 2.1rem);
+}
+
+.is-simple .option.option-txt .art-text::before,
+.is-simple .option.option-txt .art-text::after {
+  content: none;
+}
+
+.is-simple .prompt,
+.is-simple .statement-text {
+  font-size: clamp(1.35rem, 5.2vw, 1.9rem);
+}
+
+/* On a phone the head is one row and the hadith is smaller: he hears it, and both answers stay in view. */
+@media (max-width: 520px) {
+  .is-simple .paper-head {
+    flex-wrap: nowrap;
+    padding: 8px 10px;
+  }
+
+  .is-simple .paper-pill {
+    padding-inline: 10px;
+    font-size: 1rem;
+  }
+
+  .is-simple .hear-again {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 50px;
+    padding-inline: 10px;
+    gap: 8px;
+    font-size: 1.1rem;
+    white-space: nowrap;
+  }
+
+  .is-simple .hear-again svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .is-simple .hadith-card {
+    padding: 10px 14px 12px;
+  }
+
+  .is-simple .hadith-lead {
+    font-size: 1.05rem;
+  }
+
+  .is-simple .hadith-text {
+    font-size: 1.22rem;
+    line-height: 1.85;
+  }
+
+  .is-simple .format-hadith .option.option-txt,
+  .is-simple .format-cloze .option.option-txt {
+    min-height: 84px;
+    padding-block: 8px;
+  }
+}

@@ -10,28 +10,35 @@ import {
   QUESTIONS,
   QUIZ_ID,
   RETRIES,
+  SAUD_HADITH,
   SAUD_LINES,
+  SAUD_SAID,
   STREAKS,
   SURAHS,
   TOPICS,
   audioCues,
   arLines,
   audioSource,
+  bare,
   cheers,
   clip,
   laylaTexts,
+  pausal,
   questionClips,
   retries,
   roundClips,
   saudCues,
+  spoken,
   streaks,
   subjectOf,
   surahByNumber,
+  verse,
   type Format,
   type Question,
 } from '../../src/data/catalog'
 import { KAFIRUN, KAWTHAR, MASAD, NASR } from '../../src/data/quran'
-import { PRACTICE_SIZE, TEST_PLANS } from '../../src/domain/round'
+import { SAUD_BANK } from '../../src/data/saudBank'
+import { PRACTICE_SIZE, SIMPLE_TEST_PLANS, TEST_PLANS } from '../../src/domain/round'
 
 const byKey = (key: string) => QUESTIONS.find((q) => q.key === key)!
 const right = (q: Question) => q.options.find((o) => o.id === q.answer)!
@@ -255,9 +262,11 @@ describe('narration', () => {
 
   it("keeps Maryam's lines Kuwaiti, cheerful and free of sighs", () => {
     const maryam = cues.filter((c) => c.voice === 'ar')
+    const pinned = new Set(Object.values(SAUD_SAID))
     for (const cue of maryam) {
       expect(cue.text, cue.id).not.toMatch(/…|\.\./)
-      expect(cue.text, cue.id).not.toMatch(/[ً-ْ]/)
+      // No vowels, except one word pinned so it is heard right.
+      if (!pinned.has(cue.text)) expect(cue.text, cue.id).not.toMatch(/[ً-ْ]/)
       expect(cue.text, cue.id).not.toMatch(/أوه|آه|همم|فديت|نحوط|ذبيت|سيكل/)
       expect(cue.text, cue.id).not.toMatch(/[a-z]/i)
     }
@@ -293,6 +302,8 @@ describe('narration', () => {
 
 describe('سعود’s edition', () => {
   const saud = EDITIONS.saud
+  /** Layla's clip for a sentence of his: with the salawat in words and the stop on the last word. */
+  const heard = (text: string) => clip.say(pausal(spoken(text)))
   const manifest = JSON.parse(fs.readFileSync('public/audio/manifest.json', 'utf8')) as { clips: Record<string, { text: string }> }
 
   it('leaves the main edition as it was', () => {
@@ -316,19 +327,164 @@ describe('سعود’s edition', () => {
     expect(saud.subjects.quran.topics).toEqual(['kafirun', 'kawthar'])
     expect(saud.subjects.islamic.date).toBe('الخميس ١٠ ديسمبر')
     expect(saud.topics.map((topic) => topic.id)).toEqual(['iman', 'istinja', 'nasab', 'ihtiram', 'kafirun', 'kawthar'])
-    const card = new Set(saud.topics.map((topic) => topic.id))
-    expect(saud.questions).toEqual(QUESTIONS.filter((q) => card.has(q.topic)))
-    expect(saud.questions).toHaveLength(123)
-    expect(saud.questions.filter((q) => q.topic === 'ihtiram' && q.format === 'cloze').some((q) => JSON.stringify(q).includes(HADITH.ihtiram.text.slice(0, 12)))).toBe(true)
-    for (const topic of saud.topics) expect(saud.questions.filter((q) => q.topic === topic.id).length, topic.id).toBeGreaterThanOrEqual(PRACTICE_SIZE + 8)
+    for (const topic of saud.topics) expect(saud.questions.filter((q) => q.topic === topic.id).length, topic.id).toBeGreaterThanOrEqual(PRACTICE_SIZE + 4)
+  })
+
+  it('has a question bank of its own, apart from the first edition', () => {
+    expect(saud.simple).toBe(true)
+    expect(EDITIONS.main.simple).toBe(false)
+    expect(saud.questions).toHaveLength(SAUD_BANK.length)
+    expect(saud.questions).toHaveLength(85)
+    const keys = saud.questions.map((q) => q.key)
+    expect(new Set(keys).size).toBe(keys.length)
+    for (const key of keys) expect(key).toMatch(/^(iman|istinja|nasab|ihtiram|kafirun|kawthar):saud-[a-z0-9-]+$/)
+    const first = new Set(QUESTIONS.map((q) => q.key))
+    expect(keys.some((key) => first.has(key))).toBe(false)
+  })
+
+  it('asks a child who cannot read yet: one tap, nothing to join, sort or mark', () => {
+    for (const q of saud.questions) {
+      expect(q.kind, q.key).toBe('pick')
+      expect(['choose', 'picture', 'tf', 'hadith', 'cloze', 'next', 'listen', 'ayah'], q.key).toContain(q.format)
+      expect(q.pairs, q.key).toHaveLength(0)
+      expect(q.good, q.key).toHaveLength(0)
+      expect(q.draw ?? q.pictureDraw ?? q.verseGap ?? q.quranWord, q.key).toBeUndefined()
+      // Two answers; three only for the book's three pictures.
+      expect(q.options.length, q.key).toBeGreaterThanOrEqual(2)
+      expect(q.options.length, q.key).toBeLessThanOrEqual(q.format === 'picture' ? 3 : 2)
+      expect(q.options.filter((o) => o.id === q.answer), q.key).toHaveLength(1)
+      expect(new Set(q.options.map((o) => o.label)).size, q.key).toBe(q.options.length)
+    }
+    // No tajweed letters and no written Quran words to pick: those need reading.
+    expect(saud.questions.some((q) => q.options.some((o) => o.art.startsWith('qw:')))).toBe(false)
+  })
+
+  it('reads every question and every answer aloud', () => {
+    for (const q of saud.questions) {
+      // Maryam's line, then something heard: the sentence, the hadith or the verse.
+      expect(q.ask.length, q.key).toBeGreaterThanOrEqual(2)
+      for (const o of q.options) expect(o.clip, `${q.key} ${o.label}`).toBeTruthy()
+      // After the answer: the fact, the whole hadith, or the two verses in their order.
+      expect(q.after.length, q.key).toBeGreaterThanOrEqual(1)
+      // Whatever the sheet shows after the answer is the sentence that is read.
+      if (q.explain) expect(q.after, q.key).toEqual([heard(q.explain)])
+      if (q.prompt) expect(q.ask, q.key).toContain(heard(q.prompt))
+    }
+    const yes = saud.questions.find((q) => q.format === 'tf')!.options
+    expect(yes.map((o) => manifest.clips[o.clip!]?.text)).toEqual(['صَحّ', 'خَطَأ'])
+  })
+
+  it('keeps the questions, the answers and the facts short', () => {
+    const words = (text: string) => text.replace(/ﷺ/g, '').split(/\s+/).filter(Boolean).length
+    for (const q of saud.questions) {
+      expect(words(q.prompt), `${q.key} prompt`).toBeLessThanOrEqual(9)
+      expect(words(q.explain), `${q.key} fact`).toBeLessThanOrEqual(8)
+      for (const o of q.options) if (!o.art.startsWith('aya:')) expect(words(o.label), `${q.key} ${o.label}`).toBeLessThanOrEqual(3)
+    }
+  })
+
+  it('stops on the last word as a teacher does, and leaves the screen its vowels', () => {
+    expect(pausal('هاشِمٍ')).toBe('هاشِم')
+    expect(pausal('قُصَيٍّ')).toBe('قُصَيّ')
+    expect(pausal('آمِنَةُ')).toBe('آمِنَة')
+    expect(pausal('أَمْنٍ وَسَلامٍ')).toBe('أَمْنٍ وَسَلام')
+    expect(pausal('سورَةُ الكافِرونَ:')).toBe('سورَةُ الكافِرون:')
+    // A long vowel, a sukun and the accusative alif stay.
+    for (const text of ['كَبيرَنا', 'ارْسُمْ', 'أَوَّلًا', 'اليُسْرى']) expect(pausal(text)).toBe(text)
+    const name = saud.questions.find((q) => q.key === 'nasab:saud-line-father')!
+    expect(right(name).label).toBe('عَبْدِ اللهِ')
+    expect(manifest.clips[right(name).clip!]?.text).toBe('عَبْدِ الله')
+  })
+
+  it('lets him hear the hadith before he is asked about it, in the book’s words', () => {
+    expect(SAUD_HADITH.ihtiram).toBe(HADITH.ihtiram)
+    expect(SAUD_HADITH.iman.text).toBe(HADITH.iman.text)
+    const whole = saud.questions.filter((q) => q.format === 'hadith')
+    expect(whole.map((q) => q.topic).sort()).toEqual(['ihtiram', 'ihtiram', 'iman', 'iman'])
+    for (const q of whole) {
+      const source = SAUD_HADITH[q.topic as 'iman' | 'ihtiram']
+      expect(q.hadith, q.key).toEqual(source)
+      expect(q.ask[1], q.key).toBe(heard(`${source.lead} ${source.text}`))
+      expect(bare(manifest.clips[q.ask[1]!]?.text ?? ''), q.key).toContain(bare(source.text).slice(0, 20))
+    }
+    // «أكمل الحديث»: heard up to the missing word; the right word gives the hadith back, and then it is read whole.
+    const gaps = saud.questions.filter((q) => q.format === 'cloze')
+    expect(gaps.filter((q) => q.topic === 'ihtiram')).toHaveLength(2)
+    for (const q of gaps) {
+      const source = SAUD_HADITH[q.topic as 'iman' | 'ihtiram']
+      expect(q.cloze!.before + right(q).label + q.cloze!.after, q.key).toBe(source.text)
+      expect(source.text.includes(q.options.find((o) => o.id !== q.answer)!.label) && q.topic === 'iman', q.key).toBe(false)
+      expect(q.after, q.key).toEqual([heard(`${source.lead} ${source.text}`)])
+    }
+  })
+
+  it('keeps the Quran in the recitation only', () => {
+    const quran = saud.questions.filter((q) => subjectOf(q.topic) === 'quran')
+    for (const q of quran.filter((entry) => entry.format === 'next')) {
+      const surah = SURAHS[q.topic as 'kafirun' | 'kawthar']
+      expect(q.ask[1], q.key).toBe(clip.aya(surah.number, q.aya!.n))
+      expect(right(q).label, q.key).toBe(verse(surah, q.aya!.n + 1))
+      for (const o of q.options) expect(o.clip, q.key).toMatch(/^quran\/10[89]00\d$/)
+      // Never two verses that read the same, nor the verse just heard.
+      expect(new Set([...q.options.map((o) => o.label), verse(surah, q.aya!.n)]).size, q.key).toBe(3)
+    }
+    for (const q of quran.filter((entry) => entry.format === 'listen')) {
+      expect(q.aya!.hidden, q.key).toBe(true)
+      expect(q.answer, q.key).toBe(q.topic)
+      expect(q.options.map((o) => o.id), q.key).toEqual(['kafirun', 'kawthar'])
+    }
+    for (const q of quran.filter((entry) => entry.format === 'ayah')) expect(q.ask[1], q.key).toMatch(/^quran\/108/)
+    const verses = [...KAFIRUN.verses, ...KAWTHAR.verses]
+    for (const { text } of laylaTexts()) for (const line of verses) expect(text).not.toContain(line)
+  })
+
+  it('answers as his books do', () => {
+    const answer = (key: string) => right(saud.questions.find((q) => q.key === key)!).label
+    expect(answer('iman:saud-count')).toBe('سِتَّةٌ')
+    expect(answer('iman:saud-asker')).toBe('جِبْريلُ')
+    expect(answer('iman:saud-heart-hand')).toBe('خطأ')
+    expect(answer('iman:saud-heart')).toBe('في القَلْبِ')
+    expect(answer('iman:saud-three')).toBe('خطأ')
+    expect(answer('istinja:saud-start')).toBe('الماءُ')
+    expect(answer('istinja:saud-hand')).toBe('اليَدُ اليُسْرى')
+    expect(answer('istinja:saud-right-hand')).toBe('خطأ')
+    expect(answer('istinja:saud-religion')).toBe('الطَّهارَةِ')
+    expect(answer('nasab:saud-father')).toBe('عَبْدُ اللهِ')
+    expect(answer('nasab:saud-grandfather')).toBe('عَبْدُ المُطَّلِبِ')
+    expect(answer('nasab:saud-mother')).toBe('آمِنَةُ')
+    expect(answer('nasab:saud-tribe')).toBe('قُرَيْشٌ')
+    expect(answer('nasab:saud-city')).toBe('مَكَّةُ المُكَرَّمَةُ')
+    expect(answer('nasab:saud-madinah')).toBe('خطأ')
+    expect(answer('ihtiram:saud-mercy')).toBe('الصَّغيرُ')
+    expect(answer('ihtiram:saud-honour')).toBe('الكَبيرُ')
+    expect(answer('ihtiram:saud-saghir')).toBe('صَغيرَنا')
+    expect(answer('ihtiram:saud-kabir')).toBe('كَبيرَنا')
+    expect(answer('ihtiram:saud-yuwaqqir')).toBe('يَحْتَرِمُ')
+    expect(answer('ihtiram:saud-interrupt')).toBe('خطأ')
+    expect(answer('kafirun:saud-verses')).toBe('سِتُّ آياتٍ')
+    expect(answer('kafirun:saud-type')).toBe('مَكِّيَّةٌ')
+    expect(answer('kafirun:saud-virtue')).toBe('رُبُعَ القُرْآنِ')
+    expect(answer('kawthar:saud-verses')).toBe('ثَلاثُ آياتٍ')
+    expect(answer('kawthar:saud-type')).toBe('مَكِّيَّةٌ')
+    expect(answer('kawthar:saud-river')).toBe('نَهْرٌ')
+    expect(answer('kawthar:saud-shaniak')).toBe('كارِهُكَ')
+    expect(answer('kawthar:saud-inhar')).toBe('اذْبَحْ')
+    expect(answer('kawthar:saud-six')).toBe('خطأ')
+    // Numbers stand in counting order, so the right one is not always first.
+    expect(saud.questions.find((q) => q.key === 'iman:saud-count')!.options.map((o) => o.art)).toEqual(['big:٣', 'big:٦'])
+    expect(saud.questions.find((q) => q.key === 'kawthar:saud-verses')!.options.map((o) => o.art)).toEqual(['big:٣', 'big:٦'])
+  })
+
+  it('uses only pictures that exist', () => {
+    for (const q of saud.questions) for (const o of q.options) if (o.art.startsWith('pic:')) expect(o.art.slice(4) in PICS && fs.existsSync(`public/pics/${o.art.slice(4)}.jpg`), `${q.key} ${o.art}`).toBe(true)
   })
 
   it('can fill both mock tests from his lessons alone', () => {
     for (const subject of ['islamic', 'quran'] as const) {
       const pool = saud.questions.filter((q) => subjectOf(q.topic) === subject)
       const need = new Map<string, number>()
-      for (const entry of TEST_PLANS[subject]) need.set(entry.formats.join('|'), (need.get(entry.formats.join('|')) ?? 0) + 1)
-      for (const [formats, count] of need) expect(pool.filter((q) => formats.split('|').includes(q.format)).length, `${subject} ${formats}`).toBeGreaterThanOrEqual(count)
+      for (const entry of SIMPLE_TEST_PLANS[subject]) need.set(entry.formats.join('|'), (need.get(entry.formats.join('|')) ?? 0) + 1)
+      for (const [formats, count] of need) expect(pool.filter((q) => formats.split('|').includes(q.format)).length, `${subject} ${formats}`).toBeGreaterThanOrEqual(count * 2)
     }
   })
 
@@ -349,7 +505,10 @@ describe('سعود’s edition', () => {
     const texts = own.map((cue) => cue.text)
     expect(texts.filter((text) => text.includes('سعود')).length).toBeGreaterThanOrEqual(8)
     // All but the line that names the two surahs.
-    expect(texts.filter((text) => /سعود|بطل|ولد/.test(text)).length).toBe(texts.length - 1)
+    expect(texts.filter((text) => /سعود|بطل|ولد/.test(bare(text))).length).toBe(texts.length - 1)
+    // «ولد» is given to Maryam with its vowels, so it is heard «وَلَدْ».
+    expect(texts).toContain('جواب وَلَدْ فاهم!')
+    expect(cheers('saud').map((line) => line.text)).toContain('جواب ولد فاهم!')
     for (const text of texts) {
       expect(text).not.toMatch(/بطلة|شاطرة|حبيبتي|يا بنت|…|\.\./)
       expect(text).not.toMatch(/الاثنين|الثلاثا|الأربع/)

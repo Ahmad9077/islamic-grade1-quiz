@@ -7,11 +7,11 @@ import { sfx } from '../audio/sfx'
 import { CHEERS, clip, roundClips, surahByNumber, verse, type Line as Spoken, type Option, type Pair, type Question, type Subject } from '../data/catalog'
 import { TONES, toneStyle, type ToneId } from '../data/tones'
 import { arabicNumber } from '../domain/format'
-import { EDITION_ID } from '../edition'
+import { EDITION, EDITION_ID } from '../edition'
 import { arrangeOptions, shuffle, testSlot } from '../domain/round'
 import { cheerFor, kindWord, sayLine } from '../domain/voice'
 import type { Attempt } from '../hub/bridge'
-import { ArrowIcon, BigButton, CloseButton, SpeakerButton, StarIcon, order } from './ui'
+import { ArrowIcon, BigButton, CloseButton, HearButton, SpeakerButton, StarIcon, order } from './ui'
 
 // Narration starts once the question has settled on screen.
 const ASK_DELAY_MS = 380
@@ -60,7 +60,8 @@ export function QuizScreen({ round, intro, onExit, onFinish }: QuizScreenProps) 
   // The question, then each written choice (or verse) while its tile lights up.
   const askCues = useMemo<Cue[]>(
     () => [
-      ...question.ask.map((id, n) => ({ clip: id, gap: n === 0 ? 0 : 200, onStart: () => setSpeakingOption(null) })),
+      // A quiet question skips Maryam's line: the round has already said how its style is answered.
+      ...question.ask.slice(question.quiet ? 1 : 0).map((id, n) => ({ clip: id, gap: n === 0 ? 0 : 200, onStart: () => setSpeakingOption(null) })),
       ...(question.kind === 'pick' ? options : []).flatMap((option) => (option.clip ? [{ clip: option.clip, gap: 320, onStart: () => setSpeakingOption(option.id) }] : [])),
     ],
     [question, options],
@@ -171,7 +172,7 @@ export function QuizScreen({ round, intro, onExit, onFinish }: QuizScreenProps) 
   }
 
   return (
-    <main className={`screen quiz-screen ${answered ? 'has-feedback' : ''}`} style={toneStyle(tone)}>
+    <main className={`screen quiz-screen ${answered ? 'has-feedback' : ''} ${EDITION.simple ? 'is-simple' : ''}`} style={toneStyle(tone)}>
       <header className="top-bar quiz-top">
         <CloseButton onClick={() => setConfirmExit(true)} />
         <div className="track" aria-label={`السؤال ${arabicNumber(index + 1)} من ${arabicNumber(round.questions.length)}`}>
@@ -202,11 +203,18 @@ export function QuizScreen({ round, intro, onExit, onFinish }: QuizScreenProps) 
             </span>
             {heading} :
           </span>
-          <p className="instruction">{question.instruction}</p>
-          <p className="help-line">
-            <SpeakerButton onClick={replayQuestion} label="إعادة السؤال" />
-            <span>{question.help}</span>
-          </p>
+          {EDITION.simple ? (
+            // Nothing to read: one big button says the question and its answers again.
+            <HearButton onClick={replayQuestion}>اسمع السؤال</HearButton>
+          ) : (
+            <>
+              <p className="instruction">{question.instruction}</p>
+              <p className="help-line">
+                <SpeakerButton onClick={replayQuestion} label="إعادة السؤال" />
+                <span>{question.help}</span>
+              </p>
+            </>
+          )}
         </div>
 
         {question.cloze ? (
@@ -219,6 +227,13 @@ export function QuizScreen({ round, intro, onExit, onFinish }: QuizScreenProps) 
                 blank={<span className={`hadith-blank ${answered ? 'is-filled' : ''}`}>{answered ? <span className="ink-word">{correctOption?.label}</span> : '\u00a0'}</span>}
               />
             </p>
+          </div>
+        ) : null}
+
+        {question.hadith ? (
+          <div className="hadith-card pop" style={order(0, { '--base-delay': '80ms' })}>
+            <p className="hadith-lead">{question.hadith.lead}</p>
+            <p className="hadith-text">«{question.hadith.text}»</p>
           </div>
         ) : null}
 
@@ -241,7 +256,7 @@ export function QuizScreen({ round, intro, onExit, onFinish }: QuizScreenProps) 
             <p className="verse-text" lang="ar">
               ﴿{verse(surahOf(question.aya.surah), question.aya.n)}﴾ <AyaMarker n={question.aya.n} />
             </p>
-            <p className="verse-then">ما الآية التي بعدها؟</p>
+            {question.format === 'next' ? <p className="verse-then">ما الآية التي بعدها؟</p> : null}
           </div>
         ) : null}
 

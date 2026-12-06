@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { QUESTIONS, type Question } from '../../src/data/catalog'
+import { EDITIONS, QUESTIONS, type Question } from '../../src/data/catalog'
 
 export async function start(page: Page, path = '/') {
   await page.goto(path)
@@ -16,7 +16,8 @@ export async function current(page: Page) {
   await expect(section).toHaveCount(1)
   await expect(page.locator('section.question')).toHaveCount(1)
   const key = await section.getAttribute('data-question-key')
-  const question = QUESTIONS.find((q) => q.key === key)
+  // The main edition's questions, or one written for سعود's edition.
+  const question = QUESTIONS.find((q) => q.key === key) ?? EDITIONS.saud.questions.find((q) => q.key === key)
   if (!key || !question) throw new Error(`Unknown question on screen: ${key}`)
   return { section, question, key }
 }

@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
 import { EDITIONS } from '../../src/data/catalog'
-import { PRACTICE_SIZE, testSize } from '../../src/domain/round'
+import { practiceSize, testPlan, testSize } from '../../src/domain/round'
 import { answer, current, noHorizontalScroll, start } from './helpers'
 
 // سعود's edition: the same site on its own page, as a Hub quiz of its own, with his school
-// card's lessons and lines said to a boy.
+// card's lessons, lines said to a boy, and questions written to be heard: he cannot read yet.
 const saud = EDITIONS.saud
 
 function listenForAudio(page: import('@playwright/test').Page): string[] {
@@ -37,9 +37,18 @@ test('a lesson round on his page cheers with his lines and keeps its stars apart
   await start(page, '/saud/')
   await expect.poll(() => audio.some((path) => path.startsWith('/audio/ar/ui/saud/welcome-'))).toBe(true)
   await page.locator('.topic-card[data-topic="ihtiram"]').click()
-  for (let n = 0; n < PRACTICE_SIZE; n += 1) {
+  for (let n = 0; n < practiceSize('ihtiram', saud); n += 1) {
+    const { section, question: shown } = await current(page)
+    // One simple question: two or three big answers, and a button that says it again.
+    expect(shown.kind).toBe('pick')
+    await expect(section.locator('.option')).toHaveCount(shown.options.length)
+    expect(shown.options.length).toBeLessThanOrEqual(3)
+    await expect(page.locator('.hear-again')).toBeVisible()
+    await expect(section.locator('.match-item, .order-item, .mark-cell, .hub-item')).toHaveCount(0)
+    if (shown.hadith) await expect(section.locator('.hadith-card')).toContainText(shown.hadith.text)
     const question = await answer(page, n !== 2)
     expect(question.topic).toBe('ihtiram')
+    await noHorizontalScroll(page)
     await page.locator('.next-button').click()
   }
   await expect(page.locator('.results-card')).toBeVisible()
@@ -54,6 +63,37 @@ test('a lesson round on his page cheers with his lines and keeps its stars apart
   expect(stored).toEqual(['islamic-grade1-saud:progress:v2'])
 })
 
+test('his test opens with the hadith read whole, then says the question and each answer', async ({ page }) => {
+  test.setTimeout(180_000)
+  const audio = listenForAudio(page)
+  await start(page, '/saud/')
+  await page.locator('.test-banner[data-test="islamic"]').click()
+  const { section, question } = await current(page)
+  expect(question.format).toBe('hadith')
+  await expect(section.locator('.hadith-card')).toContainText(question.hadith!.text)
+  // Every clip of the question is on the site: Maryam's line, the hadith, the question, each answer, the fact.
+  const clips = [...question.ask, ...question.options.map((option) => option.clip!), ...question.after]
+  expect(clips.every(Boolean)).toBe(true)
+  for (const id of clips) await expect.poll(() => audio.includes(`/audio/${id}.mp3`), { timeout: 30_000, message: id }).toBe(true)
+  // Each answer lights up while it is read, after the hadith and the question.
+  const lit = new Set<string>()
+  await expect
+    .poll(
+      async () => {
+        const id = await section.locator('.option.is-speaking').first().getAttribute('data-option', { timeout: 200 }).catch(() => null)
+        if (id) lit.add(id)
+        return lit.size
+      },
+      { timeout: 120_000, intervals: [150] },
+    )
+    .toBe(question.options.length)
+  // The big button says it all again.
+  await page.locator('.hear-again').click()
+  await expect(page.locator('.hear-again.is-speaking')).toBeVisible()
+  await answer(page, true)
+  await expect(page.locator('.feedback')).toBeVisible()
+})
+
 for (const subject of ['islamic', 'quran'] as const) {
   test(`his ${subject} mock test asks only from his lessons and opens with his own line`, async ({ page }) => {
     test.setTimeout(180_000)
@@ -62,9 +102,12 @@ for (const subject of ['islamic', 'quran'] as const) {
     await page.locator(`.test-banner[data-test="${subject}"]`).click()
     await expect.poll(() => audio.some((path) => path.startsWith(`/audio/ar/ui/saud/intro-${subject}-`))).toBe(true)
     const card = new Set(saud.subjects[subject].topics)
-    for (let n = 0; n < testSize(subject); n += 1) {
+    const plan = testPlan(subject, saud)
+    for (let n = 0; n < testSize(subject, saud); n += 1) {
       const { question } = await current(page)
       expect(card.has(question.topic), question.key).toBe(true)
+      expect(question.kind, question.key).toBe('pick')
+      expect(plan[n].formats, question.key).toContain(question.format)
       await answer(page, true)
       await noHorizontalScroll(page)
       await page.locator('.next-button').click()

@@ -25,6 +25,7 @@
 // Question keys are permanent Hub ids. This file is self-contained so Node scripts can import it.
 
 import { FAJR_FIRST_WORD, KAFIRUN, KAWTHAR, MASAD, NASR, type Surah } from './quran.ts'
+import { SAUD_BANK, type SimpleSpec, type Tile } from './saudBank.ts'
 
 export const QUIZ_ID = 'islamic-grade1'
 /** `main` is the first edition; `saud` is سعود's own page (saud/), with his school's lessons and lines said to a boy. */
@@ -57,6 +58,8 @@ export type Format =
   | 'listen' // استمع، ثم حوّط اسم السورة
   | 'letter' // حرف التجويد
   | 'meaning' // معاني المفردات
+  | 'hadith' // سعود: the hadith is heard whole, then a question about it
+  | 'ayah' // سعود: a verse is heard, then a question about it
 
 /**
  * What a tile shows:
@@ -304,6 +307,8 @@ export const ASK_LINES = {
   listen: ['نسمع التلاوة زين، هذي من أي سورة؟', 'نسمع الآية، ونختار اسم سورتها.'],
   letter: ['ندور الحرف اللي تعلمناه في السورة.', 'نطالع زين، ونحط دائرة على الجواب.'],
   meaning: ['شنو معنى هالكلمة؟ نختار المعنى الصح.', 'كل كلمة لها معنى، نختار معناها.'],
+  hadith: ['نسمع الحديث الشريف أول، وبعدين السؤال.', 'هذا حديث شريف، نسمعه زين.', 'يلا نسمع الحديث، وبعدها نجاوب.'],
+  ayah: ['نسمع الآية الكريمة أول، وبعدين السؤال.', 'آية كريمة، نسمعها زين.', 'يلا نسمع الآية، وبعدها نجاوب.'],
 } as const satisfies Record<Format, readonly string[]>
 
 // ── Questions ─────────────────────────────────────────────────────────────
@@ -370,6 +375,8 @@ export interface Question {
   /** The prompt in the Quran's script (a word of the surah), shown large. */
   quranWord?: string
   cloze?: Cloze
+  /** A hadith shown whole and heard before the question (سعود's «نسمع الحديث»). */
+  hadith?: { lead: string; text: string }
   verseGap?: VerseGap
   /** A verse shown (and recited) as the question: «الآية التي بعدها», «استمع». */
   aya?: { surah: number; n: number; hidden?: boolean }
@@ -402,6 +409,8 @@ export interface Question {
   skills: string[]
   /** Text the help line under the instruction shows: Maryam's line of this round. */
   help?: string
+  /** Maryam's line is skipped: this round has already said how this style is answered. */
+  quiet?: boolean
 }
 
 const d = (difficulty: number) => difficulty
@@ -1308,6 +1317,137 @@ export const QUESTIONS: Question[] = BUILT.map((question) => ({
   after: question.after.flatMap((cue) => (cue.startsWith(IF_RECORDED) ? (LAYLA.has(cue.slice(IF_RECORDED.length + 'fs/s/'.length)) ? [cue.slice(IF_RECORDED.length)] : []) : [cue])),
 }))
 
+// ── سعود's questions ──────────────────────────────────────────────────────
+// Written for a child who cannot read yet (src/data/saudBank.ts): he hears every question and every
+// answer, and answers with one tap. No board to join, sort or mark.
+
+/** The hadiths as سعود hears them: the book's wording, and a short lead for the long story of «الإيمان». */
+export const SAUD_HADITH = {
+  iman: { lead: 'سَأَلَ جِبْريلُ النَّبِيَّ ﷺ عَنِ الإيمانِ، فَقالَ:', text: HADITH.iman.text },
+  ihtiram: HADITH.ihtiram,
+} as const
+
+/** The line a grown-up reads on the page; the child hears Maryam instead. */
+const SAUD_SAY: Record<SimpleSpec['style'], string> = {
+  choose: 'اختر الإجابة الصحيحة.',
+  picture: 'اختر الصورة الصحيحة.',
+  tf: 'صح أم خطأ؟',
+  hadith: 'استمع إلى الحديث الشريف، ثم أجب.',
+  cloze: 'أكمل الحديث الشريف.',
+  next: 'ما الآية التي بعدها؟',
+  listen: 'استمع إلى الآية، ثم اختر اسم السورة.',
+  ayah: 'استمع إلى الآية، ثم أجب.',
+}
+
+/**
+ * The words as a teacher says them before a stop: the last word without its final short vowel or
+ * tanween («هاشِمْ», not «هاشِمٍ» heard as «هاشمين»). The screen keeps the full vowels.
+ */
+export function pausal(text: string): string {
+  return text.replace(/([\u064B-\u0652]+)([\s.،:؟!»]*)$/u, (_, marks: string, tail: string) => marks.replace(/[\u064B-\u0650]/gu, '') + tail)
+}
+
+/** Layla reading for سعود: with the stop at the end. */
+const hear = (text: string) => clip.say(pausal(spoken(text)))
+
+/** «صح» and «خطأ» said aloud, as every answer of his is. */
+const SAID_YES: Option = { ...YES, clip: clip.say('صَحّ') }
+const SAID_NO: Option = { ...NO, clip: clip.say('خَطَأ') }
+
+function tile(entry: Tile, id: string): Option {
+  if ('word' in entry) return txt(id, entry.word, pausal(entry.say ?? entry.word))
+  const said = { label: entry.name, caption: entry.name, clip: hear(entry.name) }
+  if ('pic' in entry) return { id, art: `pic:${entry.pic}`, ...said }
+  if ('emoji' in entry) return { id, art: entry.emoji, ...said }
+  return { id: `n${entry.digit}`, art: `big:${A(entry.digit)}`, ...said }
+}
+
+function fromSpec(spec: SimpleSpec): Question {
+  const head = (format: Format, prompt = '') => base(`saud-${spec.id}`, spec.topic, 'pick', format, SAUD_SAY[spec.style], prompt, [spec.skill], spec.level)
+  const said = spec.fact ? [hear(spec.fact)] : []
+  /** The right answer and the others; numbers stand in counting order. */
+  const choices = (right: Tile, wrong: Tile[], keepOrder = false): Pick<Question, 'options' | 'answer' | 'fixedOrder'> => {
+    const answer = tile(right, 'o1')
+    const options = [answer, ...wrong.map((entry, n) => tile(entry, slug(n + 1)))]
+    if (!keepOrder) return { options, answer: answer.id }
+    const value = (entry: Tile) => ('digit' in entry ? entry.digit : 0)
+    const ordered = [right, ...wrong].map((entry, n) => ({ entry, option: options[n]! })).sort((a, b) => value(a.entry) - value(b.entry))
+    return { options: ordered.map((item) => item.option), answer: answer.id, fixedOrder: true }
+  }
+
+  switch (spec.style) {
+    case 'choose':
+    case 'picture': {
+      const q = head(spec.style, spec.ask)
+      return { ...q, ask: [...q.ask, hear(spec.ask)], ...choices(spec.right, spec.wrong, spec.keepOrder), explain: spec.fact, after: said }
+    }
+    case 'tf': {
+      const q = head('tf', spec.ask)
+      return { ...q, ask: [...q.ask, hear(spec.ask)], options: [SAID_YES, SAID_NO], fixedOrder: true, answer: spec.truth ? 'yes' : 'no', explain: spec.fact, after: said }
+    }
+    case 'hadith': {
+      const source = SAUD_HADITH[spec.hadith]
+      const q = head('hadith', spec.ask)
+      return { ...q, hadith: source, ask: [...q.ask, hear(`${source.lead} ${source.text}`), hear(spec.ask)], ...choices(spec.right, spec.wrong), explain: spec.fact, after: said }
+    }
+    case 'cloze': {
+      // Heard up to the missing word; after the answer the whole hadith is shown filled in and read.
+      const { lead, text } = SAUD_HADITH[spec.hadith]
+      const at = text.indexOf(spec.missing)
+      if (at < 0) throw new Error(`«${spec.missing}» is not in the hadith ${spec.hadith}`)
+      const whole = `${lead} ${text}`
+      const q = head('cloze')
+      return {
+        ...q,
+        cloze: { lead, before: text.slice(0, at), after: text.slice(at + spec.missing.length), whole },
+        ask: [...q.ask, hear(text.slice(0, at).replace(/[،\s]+$/, ''))],
+        options: [txt('o1', spec.missing, pausal(spec.missing)), txt('o2', spec.wrong, pausal(spec.wrong))],
+        answer: 'o1',
+        explain: '',
+        after: [hear(whole)],
+      }
+    }
+    case 'next': {
+      // Both verses are heard in Alafasy's recitation; after the answer the two are heard in their order.
+      const surah = SURAHS[spec.topic as QuranTopic]
+      const option = (id: string, n: number): Option => ({ id, art: `aya:${surah.number}:${n}`, label: verse(surah, n), clip: clip.aya(surah.number, n) })
+      const q = head('next')
+      return {
+        ...q,
+        aya: { surah: surah.number, n: spec.n },
+        ask: [...q.ask, clip.aya(surah.number, spec.n)],
+        options: [option('o1', spec.n + 1), option('o2', spec.wrong)],
+        answer: 'o1',
+        explain: '',
+        after: [clip.aya(surah.number, spec.n), clip.aya(surah.number, spec.n + 1)],
+      }
+    }
+    case 'listen': {
+      const topic = spec.topic as QuranTopic
+      const surah = SURAHS[topic]
+      const fact = `هذِهِ الآيَةُ مِنْ سورَةِ ${SURAH_NAMES[topic].voweled}.`
+      const q = head('listen')
+      return {
+        ...q,
+        aya: { surah: surah.number, n: spec.n, hidden: true },
+        ask: [...q.ask, clip.aya(surah.number, spec.n)],
+        options: (['kafirun', 'kawthar'] as const).map((id) => txt(id, `سورَةُ ${SURAH_NAMES[id].voweled}`, pausal(`سورَةُ ${SURAH_NAMES[id].voweled}`))),
+        fixedOrder: true,
+        answer: topic,
+        explain: fact,
+        after: [hear(fact)],
+      }
+    }
+    case 'ayah': {
+      const surah = SURAHS[spec.topic as QuranTopic]
+      const q = head('ayah', spec.ask)
+      return { ...q, aya: { surah: surah.number, n: spec.n }, ask: [...q.ask, clip.aya(surah.number, spec.n), hear(spec.ask)], ...choices(spec.right, spec.wrong), explain: spec.fact, after: said }
+    }
+  }
+}
+
+export const SAUD_QUESTIONS: Question[] = SAUD_BANK.map(fromSpec)
+
 // ── Maryam's lines for the moments of a round ─────────────────────────────
 /** Several ways for each moment, dealt so none comes twice running. No «…», Kuwaiti words, nobody addressed as a girl or a boy. */
 export const AR_LINES = {
@@ -1358,7 +1498,7 @@ export interface Line {
 export const SAUD_LINES = {
   instead: {
     welcome: ['هلا والله بسعود، أي درس نبدا فيه اليوم؟', 'حياك الله يا بطل، اختار الدرس اللي تبيه.'],
-    'intro-islamic': ['نموذج اختبار التربية الإسلامية يا سعود، أسئلته مثل ورقة المدرسة.', 'نتدرب على اختبار يوم الخميس يا بطل، يلا نبدا!'],
+    'intro-islamic': ['اختبار التربية الإسلامية يا سعود، اسمع كل سؤال واختار الجواب.', 'نتدرب على اختبار يوم الخميس يا بطل، يلا نبدا!'],
     'intro-quran': ['نموذج اختبار القرآن الكريم، أسئلة من سورة الكافرون وسورة الكوثر.', 'يلا نراجع السورتين قبل الاختبار يا سعود.'],
     'done-great': ['ما شاء الله يا سعود، حافظ دروسك كلها!', 'نتيجة تشرح الصدر يا بطل!'],
     'done-good': ['عفية يا سعود، مراجعة ثانية وتضبط.', 'شغل طيب يا بطل، مع التدريب تتمكن.'],
@@ -1400,11 +1540,16 @@ export function streaks(edition: EditionId = 'main'): Record<number, Line[]> {
   return { 3: [...STREAKS[3]!, ...saudAlso('streak-3')], 5: [...STREAKS[5]!, ...saudAlso('streak-5')] }
 }
 
+/** A line Maryam is given with a word's vowels, so «ولد» is heard «وَلَدْ»; the screen keeps the plain line. */
+export const SAUD_SAID: Record<string, string> = {
+  'جواب ولد فاهم!': 'جواب وَلَدْ فاهم!',
+}
+
 /** The lines recorded only for سعود's edition. */
 export function saudCues(): AudioCue[] {
   const instead = (Object.keys(SAUD_LINES.instead) as ArGroup[]).flatMap((group) => arLines(group, 'saud'))
   const also = (Object.keys(SAUD_LINES.also) as (keyof typeof SAUD_LINES.also)[]).flatMap(saudAlso)
-  return [...instead, ...also].map((line): AudioCue => ({ id: line.clip, text: line.text, voice: 'ar' }))
+  return [...instead, ...also].map((line): AudioCue => ({ id: line.clip, text: SAUD_SAID[line.text] ?? line.text, voice: 'ar' }))
 }
 
 /** The text shown for a spoken line. */
@@ -1477,6 +1622,8 @@ export interface Edition {
   subjects: Record<Subject, { title: string; date: string; topics: TopicId[] }>
   topics: Topic[]
   questions: Question[]
+  /** For a child who cannot read yet: every question and answer is heard, and the page carries no reading. */
+  simple: boolean
 }
 
 /** سعود's card: the Islamic education test on Thursday 10 December 2026, and the Quran test by his class timetable. */
@@ -1496,6 +1643,7 @@ export const EDITIONS: Record<EditionId, Edition> = {
     subjects: SUBJECTS,
     topics: TOPICS,
     questions: QUESTIONS,
+    simple: false,
   },
   saud: {
     id: 'saud',
@@ -1505,7 +1653,8 @@ export const EDITIONS: Record<EditionId, Edition> = {
     tagline: 'نتدرب على اختبار التربية الإسلامية يوم الخميس، وعلى سورتي الكافرون والكوثر',
     subjects: SAUD_SUBJECTS,
     topics: TOPICS.filter((topic) => inSaudCard(topic.id)),
-    questions: QUESTIONS.filter((question) => inSaudCard(question.topic)),
+    questions: SAUD_QUESTIONS,
+    simple: true,
   },
 }
 

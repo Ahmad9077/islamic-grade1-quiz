@@ -47,7 +47,7 @@ export function Home({ progress, muted, onToggleSound, onOpenTopic, onStartTest 
                 </span>
                 <span className="test-banner-text">
                   <span className="test-banner-title">نموذج اختبار {info.title}</span>
-                  <span className="test-banner-sub">{arabicNumber(testSize(subject))} أسئلة مثل ورقة الاختبار</span>
+                  <span className="test-banner-sub">{arabicNumber(testSize(subject))} أسئلة {EDITION.simple ? 'نسمعها ونجاوب' : 'مثل ورقة الاختبار'}</span>
                   <Stars count={progress.stars[`test-${subject}`] ?? 0} size="sm" />
                 </span>
               </button>

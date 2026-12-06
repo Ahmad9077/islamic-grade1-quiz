@@ -45,6 +45,21 @@ export function SpeakerButton({ onClick, label = 'إعادة الصوت' }: { on
   )
 }
 
+/** For a child who cannot read: a wide button with the speaker, to hear the question and its answers again. */
+export function HearButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  const speaking = useSpeaking()
+  return (
+    <button type="button" className={`hear-again press ${speaking ? 'is-speaking' : ''}`} onClick={onClick}>
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path className="speaker-body" d="M5 12h5l7-6v20l-7-6H5z" />
+        <path className="speaker-wave wave-1" d="M21 11.5c1.6 1.2 2.5 2.8 2.5 4.5s-.9 3.3-2.5 4.5" />
+        <path className="speaker-wave wave-2" d="M24.5 8c2.7 2 4.2 4.9 4.2 8s-1.5 6-4.2 8" />
+      </svg>
+      <span>{children}</span>
+    </button>
+  )
+}
+
 export function BackButton({ onClick, label = 'رجوع' }: { onClick: () => void; label?: string }) {
   return (
     <button type="button" className="round-button press" onClick={onClick} aria-label={label}>

@@ -48,8 +48,14 @@ a Hub quiz of its own (`islamic-grade1-saud`: its own results, stars and assignm
 
 - His school's card (Islamic education on Thursday 10 December 2026; Quran by his class timetable): «أركان الإيمان»،
   «آداب الاستنجاء»، «نسب الرسول محمد ﷺ»، «الاحترام» with the hadith «ليس منا…», and the surahs «الكافرون» and
-  «الكوثر». Its 123 questions are the main bank's questions of those lessons, with the same keys; both mock tests
-  follow the same papers and draw from his lessons only.
+  «الكوثر».
+- He cannot read yet, so his questions are his own (`src/data/saudBank.ts`, 85 questions, keys `<lesson>:saud-…`,
+  `simple: true` on the edition): every one is a single choice between two answers (three only for the book's three
+  pictures), with no matching, ordering, marking or multi-pick boards. Layla reads the question, then each answer
+  while its card lights up, then one short fact after he answers; the head of the question is one «اسمع السؤال»
+  button. A hadith is read whole before its question; verses are heard only in the recitation. Single words are read
+  in pausal form (`pausal()`), so «هاشِمٍ» is heard «هاشم». Maryam says how a style is answered once a round.
+  His mock tests are shorter (`SIMPLE_TEST_PLANS`: 10 Islamic questions opening with the hadith, 8 Quran questions).
 - Maryam speaks to a boy, with his name now and then (`SAUD_LINES`): his own welcome, test and results lines, and six
   cheers, two kind words and two streak lines added to the shared ones, in `public/audio/ar/ui/saud/`.
   `python3 scripts/generate-audio.py` records whatever is new; every clip was checked with

@@ -1,5 +1,5 @@
-import { ASK_LINES, arLines, cheers, clip, retries, shown, streaks, type ArGroup, type EditionId, type Line, type Question, type Random } from '../data/catalog'
-import { EDITION_ID } from '../edition'
+import { ASK_LINES, arLines, cheers, clip, retries, shown, streaks, type ArGroup, type Edition, type EditionId, type Format, type Line, type Question, type Random } from '../data/catalog'
+import { EDITION, EDITION_ID } from '../edition'
 import { deck } from './variety'
 
 /**
@@ -12,14 +12,20 @@ export function voiceQuestion(question: Question, random: Random = Math.random, 
   return { question: { ...question, ask: [clip.line(question.format, n), ...question.ask.slice(1)], help: shown(texts[n]!) }, line: n }
 }
 
-/** Gives every question of a round its spoken line, so no line of a style comes twice in one round. */
-export function dressRound(questions: Question[], random: Random = Math.random): Question[] {
+/** Styles whose line only says how to answer: in a simple edition it is said once a round, then the question comes straight away. */
+const SAID_ONCE: readonly Format[] = ['choose', 'picture', 'tf']
+
+/**
+ * Gives every question of a round its spoken line, so no line of a style comes twice in one round.
+ * In a simple edition a style's line is heard the first time only, unless the line itself is the question.
+ */
+export function dressRound(questions: Question[], random: Random = Math.random, edition: Edition = EDITION): Question[] {
   const said = new Map<string, number[]>()
   return questions.map((question) => {
     const avoid = said.get(question.format) ?? []
     const { question: voiced, line } = voiceQuestion(question, random, avoid)
     said.set(question.format, [...avoid, line])
-    return voiced
+    return edition.simple && avoid.length > 0 && SAID_ONCE.includes(question.format) ? { ...voiced, quiet: true } : voiced
   })
 }
 

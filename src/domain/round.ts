@@ -1,4 +1,4 @@
-import { QUESTIONS, TOPICS, dressQuestion, subjectOf, type Format, type Option, type Question, type Random, type Subject, type TopicId } from '../data/catalog'
+import { TOPICS, dressQuestion, subjectOf, type Edition, type Format, type Option, type Question, type Random, type Subject, type TopicId } from '../data/catalog'
 import { EDITION } from '../edition'
 import { dressRound } from './voice'
 import { shuffle } from './variety'
@@ -48,13 +48,46 @@ export const TEST_PLANS: Record<Subject, { slot: number; formats: Format[] }[]> 
   ],
 }
 
-export function testSize(subject: Subject): number {
-  return TEST_PLANS[subject].length
+/**
+ * سعود's mock tests: short, and every question is heard and answered with one tap.
+ * The hadith first as on the school's paper, then ✓/✗ sentences, spoken questions and pictures.
+ */
+export const SIMPLE_TEST_PLANS: Record<Subject, { slot: number; formats: Format[] }[]> = {
+  islamic: [
+    { slot: 1, formats: ['hadith'] },
+    { slot: 1, formats: ['cloze'] },
+    { slot: 2, formats: ['tf'] },
+    { slot: 2, formats: ['tf'] },
+    { slot: 2, formats: ['tf'] },
+    { slot: 3, formats: ['choose'] },
+    { slot: 3, formats: ['choose'] },
+    { slot: 3, formats: ['choose'] },
+    { slot: 4, formats: ['picture'] },
+    { slot: 4, formats: ['picture'] },
+  ],
+  quran: [
+    { slot: 1, formats: ['next'] },
+    { slot: 1, formats: ['next'] },
+    { slot: 2, formats: ['listen'] },
+    { slot: 2, formats: ['listen'] },
+    { slot: 3, formats: ['ayah', 'picture'] },
+    { slot: 3, formats: ['choose', 'picture'] },
+    { slot: 4, formats: ['tf'] },
+    { slot: 4, formats: ['tf'] },
+  ],
+}
+
+export function testPlan(subject: Subject, edition: Edition = EDITION): { slot: number; formats: Format[] }[] {
+  return (edition.simple ? SIMPLE_TEST_PLANS : TEST_PLANS)[subject]
+}
+
+export function testSize(subject: Subject, edition: Edition = EDITION): number {
+  return testPlan(subject, edition).length
 }
 
 /** A lesson round: shorter when its questions are long boards. */
-export function practiceSize(topic: TopicId): number {
-  return Math.min(PRACTICE_SIZE, questionsFor(topic).length)
+export function practiceSize(topic: TopicId, edition: Edition = EDITION): number {
+  return Math.min(PRACTICE_SIZE, questionsFor(topic, edition).length)
 }
 
 /** Hub-preferred keys first (in plan order), then questions not seen recently, then the rest. */
@@ -72,13 +105,13 @@ export function orderQuestions(pool: readonly Question[], preferredKeys: readonl
   return [...preferred, ...fresh, ...stale]
 }
 
-export function questionsFor(topic: TopicId): Question[] {
-  return QUESTIONS.filter((question) => question.topic === topic)
+export function questionsFor(topic: TopicId, edition: Edition = EDITION): Question[] {
+  return edition.questions.filter((question) => question.topic === topic)
 }
 
-export function buildPractice(topic: TopicId, preferredKeys: readonly string[] = [], recentKeys: readonly string[] = [], random: Random = Math.random): Question[] {
-  const ordered = orderQuestions(questionsFor(topic), preferredKeys, recentKeys, random)
-  const size = practiceSize(topic)
+export function buildPractice(topic: TopicId, preferredKeys: readonly string[] = [], recentKeys: readonly string[] = [], random: Random = Math.random, edition: Edition = EDITION): Question[] {
+  const ordered = orderQuestions(questionsFor(topic, edition), preferredKeys, recentKeys, random)
+  const size = practiceSize(topic, edition)
   // At most two of any one style, so a lesson round shows the paper's different questions.
   const counts = new Map<Format, number>()
   const chosen: Question[] = []
@@ -93,6 +126,7 @@ export function buildPractice(topic: TopicId, preferredKeys: readonly string[] =
   return dressRound(
     mixKinds(chosen, random).map((question) => dressQuestion(question, random)),
     random,
+    edition,
   )
 }
 
@@ -102,13 +136,13 @@ export function buildTest(
   preferredKeys: readonly string[] = [],
   recentKeys: readonly string[] = [],
   random: Random = Math.random,
-  questions: readonly Question[] = EDITION.questions,
+  edition: Edition = EDITION,
 ): Question[] {
-  const pool = questions.filter((question) => subjectOf(question.topic) === subject)
+  const pool = edition.questions.filter((question) => subjectOf(question.topic) === subject)
   const ordered = orderQuestions(pool, preferredKeys, recentKeys, random)
   const picked: Question[] = []
   const perTopic = new Map<TopicId, number>()
-  for (const entry of TEST_PLANS[subject]) {
+  for (const entry of testPlan(subject, edition)) {
     const candidates = ordered.filter((question) => entry.formats.includes(question.format) && !picked.includes(question))
     const least = Math.min(...candidates.map((question) => perTopic.get(question.topic) ?? 0))
     const pick = candidates.find((question) => (perTopic.get(question.topic) ?? 0) === least) ?? candidates[0]!
@@ -118,12 +152,13 @@ export function buildTest(
   return dressRound(
     picked.map((question) => dressQuestion(question, random)),
     random,
+    edition,
   )
 }
 
 /** The paper's question number for a test question. */
-export function testSlot(subject: Subject, index: number): { slot: number; part: number; parts: number } {
-  const plan = TEST_PLANS[subject]
+export function testSlot(subject: Subject, index: number, edition: Edition = EDITION): { slot: number; part: number; parts: number } {
+  const plan = testPlan(subject, edition)
   const entry = plan[index]
   if (!entry) return { slot: index + 1, part: 1, parts: 1 }
   const same = plan.filter((other) => other.slot === entry.slot)
