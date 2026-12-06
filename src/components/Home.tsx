@@ -1,7 +1,8 @@
 import { Art, StarMark } from '../art/Art'
-import { SUBJECTS, TOPICS, type Subject, type TopicId } from '../data/catalog'
+import type { Subject, TopicId } from '../data/catalog'
 import { toneStyle } from '../data/tones'
 import { arabicNumber } from '../domain/format'
+import { EDITION } from '../edition'
 import type { SavedProgress } from '../domain/progress'
 import { testSize } from '../domain/round'
 import { HUB_URL } from '../hub/bootstrap'
@@ -31,8 +32,8 @@ export function Home({ progress, muted, onToggleSound, onOpenTopic, onStartTest 
       </header>
 
       <section className="home-body">
-        {(Object.keys(SUBJECTS) as Subject[]).map((subject) => {
-          const info = SUBJECTS[subject]
+        {(Object.keys(EDITION.subjects) as Subject[]).map((subject) => {
+          const info = EDITION.subjects[subject]
           return (
             <section key={subject} className={`subject-block subject-${subject}`} data-subject={subject}>
               <h2 className="section-title rise" style={order(step++)}>
@@ -52,7 +53,7 @@ export function Home({ progress, muted, onToggleSound, onOpenTopic, onStartTest 
               </button>
 
               <div className={`topic-grid count-${info.topics.length}`}>
-                {TOPICS.filter((topic) => topic.subject === subject).map((topic) => (
+                {EDITION.topics.filter((topic) => topic.subject === subject).map((topic) => (
                   <button
                     key={topic.id}
                     type="button"

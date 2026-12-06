@@ -15,6 +15,8 @@ export default defineConfig(({ mode }) => {
       outDir: isHubBuild ? 'dist-hub' : 'dist',
       target: 'es2022',
       assetsInlineLimit: 0,
+      // Two pages, one bundle: the main edition and سعود's (saud/).
+      rollupOptions: { input: { main: 'index.html', saud: 'saud/index.html' } },
     },
   }
 })

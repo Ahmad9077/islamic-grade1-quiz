@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { QUESTIONS, TOPICS, subjectOf } from '../../src/data/catalog'
+import { EDITIONS, QUESTIONS, TOPICS, subjectOf } from '../../src/data/catalog'
 import { PRACTICE_SIZE, TEST_PLANS, arrangeOptions, buildPractice, buildTest, orderQuestions, starsFor, testSize, testSlot } from '../../src/domain/round'
 
 function seeded(seed: number) {
@@ -85,5 +85,34 @@ describe('rounds', () => {
     expect(starsFor(8, 8)).toBe(3)
     expect(starsFor(5, 8)).toBe(2)
     expect(starsFor(3, 8)).toBe(1)
+  })
+})
+
+describe("سعود's rounds", () => {
+  const saud = EDITIONS.saud
+  const card = new Set(saud.topics.map((topic) => topic.id))
+
+  it('builds his mock tests from his own lessons only, following the same papers', () => {
+    for (const subject of ['islamic', 'quran'] as const) {
+      const seen = new Set<string>()
+      for (let n = 1; n <= 30; n += 1) {
+        const test = buildTest(subject, [], [], seeded(n), saud.questions)
+        expect(test).toHaveLength(testSize(subject))
+        expect(new Set(test.map((q) => q.key)).size).toBe(test.length)
+        expect(test.every((q) => card.has(q.topic) && subjectOf(q.topic) === subject)).toBe(true)
+        test.forEach((q, k) => expect(TEST_PLANS[subject][k]!.formats, `${subject} ${k}`).toContain(q.format))
+        // Every lesson of his card is in every test.
+        expect(new Set(test.map((q) => q.topic)).size).toBe(saud.subjects[subject].topics.length)
+        for (const q of test) seen.add(q.key)
+      }
+      // The tests change from one try to the next.
+      expect(seen.size).toBeGreaterThan(testSize(subject) + 6)
+    }
+  })
+
+  it('never brings a lesson outside his card into the main test by mistake, or the other way round', () => {
+    const main = buildTest('islamic', [], [], seeded(3))
+    expect(main.every((q) => QUESTIONS.includes(QUESTIONS.find((entry) => entry.key === q.key)!))).toBe(true)
+    for (const topic of saud.topics) expect(buildPractice(topic.id, [], [], seeded(5)).every((q) => q.topic === topic.id)).toBe(true)
   })
 })

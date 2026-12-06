@@ -432,6 +432,126 @@
       "durationMs": 3513,
       "bytes": 28673
     },
+    "ar/ui/saud/cheer-1": {
+      "text": "بارك الله فيك يا سعود!",
+      "hash": "b86992bca43b88ea",
+      "durationMs": 2153,
+      "bytes": 17806
+    },
+    "ar/ui/saud/cheer-2": {
+      "text": "أحسنت يا بطل!",
+      "hash": "08fb0407232216c1",
+      "durationMs": 1555,
+      "bytes": 12999
+    },
+    "ar/ui/saud/cheer-3": {
+      "text": "الله يحفظك يا سعود!",
+      "hash": "ff647cf84dc42152",
+      "durationMs": 1934,
+      "bytes": 16134
+    },
+    "ar/ui/saud/cheer-4": {
+      "text": "حافظ درسك يا بطل!",
+      "hash": "4c3c4a3f1dac534c",
+      "durationMs": 1790,
+      "bytes": 14880
+    },
+    "ar/ui/saud/cheer-5": {
+      "text": "جواب ولد فاهم!",
+      "hash": "59204805947ff018",
+      "durationMs": 2434,
+      "bytes": 20105
+    },
+    "ar/ui/saud/cheer-6": {
+      "text": "تسلم يا سعود!",
+      "hash": "d98a55b922e941db",
+      "durationMs": 1440,
+      "bytes": 12163
+    },
+    "ar/ui/saud/done-good-1": {
+      "text": "عفية يا سعود، مراجعة ثانية وتضبط.",
+      "hash": "8882ebdedec5922e",
+      "durationMs": 3285,
+      "bytes": 26792
+    },
+    "ar/ui/saud/done-good-2": {
+      "text": "شغل طيب يا بطل، مع التدريب تتمكن.",
+      "hash": "4853dae455e99078",
+      "durationMs": 3550,
+      "bytes": 28882
+    },
+    "ar/ui/saud/done-great-1": {
+      "text": "ما شاء الله يا سعود، حافظ دروسك كلها!",
+      "hash": "51b2dfd360bc91a4",
+      "durationMs": 3440,
+      "bytes": 28046
+    },
+    "ar/ui/saud/done-great-2": {
+      "text": "نتيجة تشرح الصدر يا بطل!",
+      "hash": "975dd29bc9bc0aa2",
+      "durationMs": 3012,
+      "bytes": 24702
+    },
+    "ar/ui/saud/intro-islamic-1": {
+      "text": "نموذج اختبار التربية الإسلامية يا سعود، أسئلته مثل ورقة المدرسة.",
+      "hash": "9121879268837ec3",
+      "durationMs": 5590,
+      "bytes": 45182
+    },
+    "ar/ui/saud/intro-islamic-2": {
+      "text": "نتدرب على اختبار يوم الخميس يا بطل، يلا نبدا!",
+      "hash": "d3a59647fcebfcca",
+      "durationMs": 3601,
+      "bytes": 29300
+    },
+    "ar/ui/saud/intro-quran-1": {
+      "text": "نموذج اختبار القرآن الكريم، أسئلة من سورة الكافرون وسورة الكوثر.",
+      "hash": "6899f8dc56890c95",
+      "durationMs": 6000,
+      "bytes": 48526
+    },
+    "ar/ui/saud/intro-quran-2": {
+      "text": "يلا نراجع السورتين قبل الاختبار يا سعود.",
+      "hash": "6ff18be63376eeff",
+      "durationMs": 3081,
+      "bytes": 25120
+    },
+    "ar/ui/saud/retry-1": {
+      "text": "بسيطة يا سعود، هذا هو الجواب.",
+      "hash": "775dd3b00b467d64",
+      "durationMs": 2640,
+      "bytes": 21776
+    },
+    "ar/ui/saud/retry-2": {
+      "text": "ما عليه يا بطل، نتعلمها سوا.",
+      "hash": "07b808fa9b8fcc93",
+      "durationMs": 2439,
+      "bytes": 20105
+    },
+    "ar/ui/saud/streak-3-1": {
+      "text": "ثلاثة صح يا بطل، ماشي زين!",
+      "hash": "7cdc9d8cda610420",
+      "durationMs": 2979,
+      "bytes": 24493
+    },
+    "ar/ui/saud/streak-5-1": {
+      "text": "خمسة صح ورا بعض يا سعود، الله يبارك فيك!",
+      "hash": "6eaafee8a761f6ba",
+      "durationMs": 3693,
+      "bytes": 30136
+    },
+    "ar/ui/saud/welcome-1": {
+      "text": "هلا والله بسعود، أي درس نبدا فيه اليوم؟",
+      "hash": "4d132ee832381344",
+      "durationMs": 3009,
+      "bytes": 24702
+    },
+    "ar/ui/saud/welcome-2": {
+      "text": "حياك الله يا بطل، اختار الدرس اللي تبيه.",
+      "hash": "bafe38ac5b5124ef",
+      "durationMs": 3281,
+      "bytes": 26792
+    },
     "ar/ui/streak-3-1": {
       "text": "ثلاثة صح، ماشين صح!",
       "hash": "c5eafac43c8eecab",

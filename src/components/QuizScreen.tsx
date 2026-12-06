@@ -7,6 +7,7 @@ import { sfx } from '../audio/sfx'
 import { CHEERS, clip, roundClips, surahByNumber, verse, type Line as Spoken, type Option, type Pair, type Question, type Subject } from '../data/catalog'
 import { TONES, toneStyle, type ToneId } from '../data/tones'
 import { arabicNumber } from '../domain/format'
+import { EDITION_ID } from '../edition'
 import { arrangeOptions, shuffle, testSlot } from '../domain/round'
 import { cheerFor, kindWord, sayLine } from '../domain/voice'
 import type { Attempt } from '../hub/bridge'
@@ -67,7 +68,7 @@ export function QuizScreen({ round, intro, onExit, onFinish }: QuizScreenProps) 
 
   // Load every clip of the round up front, so no question waits for its audio.
   useEffect(() => {
-    narrator.preload(roundClips(round.questions))
+    narrator.preload(roundClips(round.questions, EDITION_ID))
   }, [narrator, round.questions])
 
   useEffect(() => {

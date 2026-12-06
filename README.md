@@ -41,6 +41,22 @@ dealt from decks so nothing repeats; Layla (Modern Standard Arabic, with diacrit
 the du'a, the sentences and the written choices. The letter names «حرف الجيم / الخاء» are the Arabic quiz's
 earlier recordings. Every clip was checked with local whisper and the breath scan (`scripts/check-*.py`).
 
+## سعود's edition (`saud/`)
+A second page of the site for the Hub group of سعود, built from the same bundle: `saud/index.html`
+marks the root with `data-edition="saud"`, `src/edition.ts` reads it, and `EDITIONS` in `src/data/catalog.ts` gives it
+a Hub quiz of its own (`islamic-grade1-saud`: its own results, stars and assignments). The main page is unchanged.
+
+- His school's card (Islamic education on Thursday 10 December 2026; Quran by his class timetable): «أركان الإيمان»،
+  «آداب الاستنجاء»، «نسب الرسول محمد ﷺ»، «الاحترام» with the hadith «ليس منا…», and the surahs «الكافرون» and
+  «الكوثر». Its 123 questions are the main bank's questions of those lessons, with the same keys; both mock tests
+  follow the same papers and draw from his lessons only.
+- Maryam speaks to a boy, with his name now and then (`SAUD_LINES`): his own welcome, test and results lines, and six
+  cheers, two kind words and two streak lines added to the shared ones, in `public/audio/ar/ui/saud/`.
+  `python3 scripts/generate-audio.py` records whatever is new; every clip was checked with
+  `python3 scripts/check-audio.py <ids>` and `python3 scripts/check-breaths.py public/audio ar/ui/saud`.
+- Its Hub seed is `integration/seed-islamic-grade1-saud.sql`; it creates no assignments and joins no group.
+- A preview page of it alone: `npm run build:preview && node scripts/make-artifact-page.mjs saud`.
+
 ## Status
 Final test published 2 December 2026 at https://haya-nt3lm.com/islamic-grade1-quiz/ (Hub migration 036). The new
 lessons' sentences are read by Layla once the voice credits renew; until then they are read on screen. Not assigned

@@ -1,4 +1,5 @@
-import { ASK_LINES, CHEERS, RETRIES, STREAKS, arLines, clip, shown, type ArGroup, type Line, type Question, type Random } from '../data/catalog'
+import { ASK_LINES, arLines, cheers, clip, retries, shown, streaks, type ArGroup, type EditionId, type Line, type Question, type Random } from '../data/catalog'
+import { EDITION_ID } from '../edition'
 import { deck } from './variety'
 
 /**
@@ -23,23 +24,23 @@ export function dressRound(questions: Question[], random: Random = Math.random):
 }
 
 /** One of Maryam's lines for a moment, never the one said last time. */
-export function sayLine(group: ArGroup, random: Random = Math.random): Line {
-  return deck(`ar:${group}`, arLines(group)).next(random)
+export function sayLine(group: ArGroup, random: Random = Math.random, edition: EditionId = EDITION_ID): Line {
+  return deck(`ar:${edition}:${group}`, arLines(group, edition)).next(random)
 }
 
 /** The cheer for a right answer: a streak cheer on the third and fifth right answer running, otherwise any cheer. */
-export function cheerFor(streak: number, random: Random = Math.random): Line {
-  const streakLines = STREAKS[streak]
-  if (streakLines) return deck(`streak:${streak}`, streakLines).next(random)
-  return deck('cheer', CHEERS).next(random)
+export function cheerFor(streak: number, random: Random = Math.random, edition: EditionId = EDITION_ID): Line {
+  const streakLines = streaks(edition)[streak]
+  if (streakLines) return deck(`streak:${edition}:${streak}`, streakLines).next(random)
+  return deck(`cheer:${edition}`, cheers(edition)).next(random)
 }
 
 /** The kind word after a wrong choice. */
-export function kindWord(random: Random = Math.random): Line {
-  return deck('retry', RETRIES).next(random)
+export function kindWord(random: Random = Math.random, edition: EditionId = EDITION_ID): Line {
+  return deck(`retry:${edition}`, retries(edition)).next(random)
 }
 
 /** The line at the end of a round. */
-export function doneLine(great: boolean, random: Random = Math.random): Line {
-  return sayLine(great ? 'done-great' : 'done-good', random)
+export function doneLine(great: boolean, random: Random = Math.random, edition: EditionId = EDITION_ID): Line {
+  return sayLine(great ? 'done-great' : 'done-good', random, edition)
 }

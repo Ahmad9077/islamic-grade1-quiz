@@ -27,6 +27,8 @@
 import { FAJR_FIRST_WORD, KAFIRUN, KAWTHAR, MASAD, NASR, type Surah } from './quran.ts'
 
 export const QUIZ_ID = 'islamic-grade1'
+/** `main` is the first edition; `saud` is سعود's own page (saud/), with his school's lessons and lines said to a boy. */
+export type EditionId = 'main' | 'saud'
 
 export type Subject = 'islamic' | 'quran'
 export type TopicId = 'khaliq' | 'iman' | 'tawhid' | 'tahara' | 'istinja' | 'nasab' | 'ihtiram' | 'masad' | 'nasr' | 'kafirun' | 'kawthar'
@@ -1349,7 +1351,34 @@ export interface Line {
   clip: string
 }
 
-export function arLines(group: ArGroup): Line[] {
+/**
+ * سعود's own lines: said to a boy, with his name now and then, and not the lines of his other quizzes.
+ * `instead` takes a moment's place; `also` joins the shared cheers and kind words.
+ */
+export const SAUD_LINES = {
+  instead: {
+    welcome: ['هلا والله بسعود، أي درس نبدا فيه اليوم؟', 'حياك الله يا بطل، اختار الدرس اللي تبيه.'],
+    'intro-islamic': ['نموذج اختبار التربية الإسلامية يا سعود، أسئلته مثل ورقة المدرسة.', 'نتدرب على اختبار يوم الخميس يا بطل، يلا نبدا!'],
+    'intro-quran': ['نموذج اختبار القرآن الكريم، أسئلة من سورة الكافرون وسورة الكوثر.', 'يلا نراجع السورتين قبل الاختبار يا سعود.'],
+    'done-great': ['ما شاء الله يا سعود، حافظ دروسك كلها!', 'نتيجة تشرح الصدر يا بطل!'],
+    'done-good': ['عفية يا سعود، مراجعة ثانية وتضبط.', 'شغل طيب يا بطل، مع التدريب تتمكن.'],
+  },
+  also: {
+    cheer: ['بارك الله فيك يا سعود!', 'أحسنت يا بطل!', 'الله يحفظك يا سعود!', 'حافظ درسك يا بطل!', 'جواب ولد فاهم!', 'تسلم يا سعود!'],
+    retry: ['بسيطة يا سعود، هذا هو الجواب.', 'ما عليه يا بطل، نتعلمها سوا.'],
+    'streak-3': ['ثلاثة صح يا بطل، ماشي زين!'],
+    'streak-5': ['خمسة صح ورا بعض يا سعود، الله يبارك فيك!'],
+  },
+} as const satisfies { instead: Partial<Record<ArGroup, readonly string[]>>; also: Record<'cheer' | 'retry' | 'streak-3' | 'streak-5', readonly string[]> }
+
+function saudAlso(group: keyof typeof SAUD_LINES.also): Line[] {
+  return SAUD_LINES.also[group].map((text, n) => ({ text, clip: `ar/ui/saud/${group}-${n + 1}` }))
+}
+
+/** Maryam's lines for a moment, as one edition says them. */
+export function arLines(group: ArGroup, edition: EditionId = 'main'): Line[] {
+  const own: readonly string[] | undefined = edition === 'saud' ? (SAUD_LINES.instead as Partial<Record<ArGroup, readonly string[]>>)[group] : undefined
+  if (own) return own.map((text, n) => ({ text, clip: `ar/ui/saud/${group}-${n + 1}` }))
   return AR_LINES[group].map((text, n) => ({ text, clip: clip.ui(group, n) }))
 }
 
@@ -1358,6 +1387,25 @@ export const RETRIES: Line[] = RETRY_LINES.map((text, n) => ({ text, clip: `ar/u
 export const STREAKS: Record<number, Line[]> = Object.fromEntries(
   Object.entries(STREAK_LINES).map(([streak, lines]) => [streak, lines.map((text, n) => ({ text, clip: `ar/ui/streak-${streak}-${n + 1}` }))]),
 )
+
+/** The cheers, kind words and streak lines one edition draws from. */
+export function cheers(edition: EditionId = 'main'): Line[] {
+  return edition === 'saud' ? [...CHEERS, ...saudAlso('cheer')] : CHEERS
+}
+export function retries(edition: EditionId = 'main'): Line[] {
+  return edition === 'saud' ? [...RETRIES, ...saudAlso('retry')] : RETRIES
+}
+export function streaks(edition: EditionId = 'main'): Record<number, Line[]> {
+  if (edition !== 'saud') return STREAKS
+  return { 3: [...STREAKS[3]!, ...saudAlso('streak-3')], 5: [...STREAKS[5]!, ...saudAlso('streak-5')] }
+}
+
+/** The lines recorded only for سعود's edition. */
+export function saudCues(): AudioCue[] {
+  const instead = (Object.keys(SAUD_LINES.instead) as ArGroup[]).flatMap((group) => arLines(group, 'saud'))
+  const also = (Object.keys(SAUD_LINES.also) as (keyof typeof SAUD_LINES.also)[]).flatMap(saudAlso)
+  return [...instead, ...also].map((line): AudioCue => ({ id: line.clip, text: line.text, voice: 'ar' }))
+}
 
 /** The text shown for a spoken line. */
 export function shown(text: string): string {
@@ -1388,6 +1436,7 @@ export function audioCues(): AudioCue[] {
     ...CHEERS.map((line): AudioCue => ({ id: line.clip, text: line.text, voice: 'ar' })),
     ...Object.values(STREAKS).flatMap((lines) => lines.map((line): AudioCue => ({ id: line.clip, text: line.text, voice: 'ar' }))),
     ...RETRIES.map((line): AudioCue => ({ id: line.clip, text: line.text, voice: 'ar' })),
+    ...saudCues(),
   ]
   const layla = laylaTexts().map(({ id, text }): AudioCue => ({ id, text, voice: 'fs' }))
   return [...maryam, ...layla]
@@ -1400,19 +1449,64 @@ export function questionClips(question: Question): string[] {
 }
 
 /** Every clip a round needs, so it can be loaded before the first question. */
-export function roundClips(questions: Question[]): string[] {
+export function roundClips(questions: Question[], edition: EditionId = 'main'): string[] {
   const formats = new Set(questions.map((question) => question.format))
   return [
     ...questions.flatMap(questionClips),
     ...[...formats].flatMap((format) => ASK_LINES[format].map((_, n) => clip.line(format, n))),
-    ...arLines('review').map((line) => line.clip),
-    ...arLines('again').map((line) => line.clip),
-    ...CHEERS.map((line) => line.clip),
-    ...RETRIES.map((line) => line.clip),
-    ...Object.values(STREAKS).flatMap((lines) => lines.map((line) => line.clip)),
-    ...arLines('done-great').map((line) => line.clip),
-    ...arLines('done-good').map((line) => line.clip),
+    ...arLines('review', edition).map((line) => line.clip),
+    ...arLines('again', edition).map((line) => line.clip),
+    ...cheers(edition).map((line) => line.clip),
+    ...retries(edition).map((line) => line.clip),
+    ...Object.values(streaks(edition)).flatMap((lines) => lines.map((line) => line.clip)),
+    ...arLines('done-great', edition).map((line) => line.clip),
+    ...arLines('done-good', edition).map((line) => line.clip),
   ]
+}
+
+// ── Editions ──────────────────────────────────────────────────────────────
+/** One page of the site: its own Hub quiz, lessons, test dates and question pool. */
+export interface Edition {
+  id: EditionId
+  quizId: string
+  title: string
+  /** The page's folder under the site's root. */
+  path: string
+  /** The line under the name on the opening screen. */
+  tagline: string
+  subjects: Record<Subject, { title: string; date: string; topics: TopicId[] }>
+  topics: Topic[]
+  questions: Question[]
+}
+
+/** سعود's card: the Islamic education test on Thursday 10 December 2026, and the Quran test by his class timetable. */
+const SAUD_SUBJECTS: Edition['subjects'] = {
+  islamic: { title: 'التربية الإسلامية', date: 'الخميس ١٠ ديسمبر', topics: ['iman', 'istinja', 'nasab', 'ihtiram'] },
+  quran: { title: 'القرآن الكريم', date: 'حسب جدول الحصص', topics: ['kafirun', 'kawthar'] },
+}
+const inSaudCard = (topic: TopicId) => SAUD_SUBJECTS[subjectOf(topic)].topics.includes(topic)
+
+export const EDITIONS: Record<EditionId, Edition> = {
+  main: {
+    id: 'main',
+    quizId: QUIZ_ID,
+    title: 'التربية الإسلامية - الأول الابتدائي',
+    path: '',
+    tagline: 'نتدرب على اختبار التربية الإسلامية يوم الثلاثاء، واختبار القرآن الكريم يوم الأربعاء',
+    subjects: SUBJECTS,
+    topics: TOPICS,
+    questions: QUESTIONS,
+  },
+  saud: {
+    id: 'saud',
+    quizId: 'islamic-grade1-saud',
+    title: 'التربية الإسلامية - سعود',
+    path: 'saud/',
+    tagline: 'نتدرب على اختبار التربية الإسلامية يوم الخميس، وعلى سورتي الكافرون والكوثر',
+    subjects: SAUD_SUBJECTS,
+    topics: TOPICS.filter((topic) => inSaudCard(topic.id)),
+    questions: QUESTIONS.filter((question) => inSaudCard(question.topic)),
+  },
 }
 
 function pickSome<T>(items: readonly T[], howMany: number, random: Random): T[] {

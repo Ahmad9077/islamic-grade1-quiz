@@ -1,4 +1,5 @@
-import { QUIZ_ID, type Subject, type TopicId } from '../data/catalog'
+import type { Subject, TopicId } from '../data/catalog'
+import { QUIZ_ID } from '../edition'
 
 // v2: the second test's lessons (24 and 25 November 2026); the first test's stars are left behind.
 const STORAGE_KEY = `${QUIZ_ID}:progress:v2`

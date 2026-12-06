@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { A, surahByNumber, verse } from '../data/catalog'
+import { APP_ROOT } from '../edition'
 
 interface ArtProps {
   art: string
@@ -32,7 +33,7 @@ export function Art({ art, className = '' }: ArtProps) {
     case 'pic':
       return (
         <span className={classes('art-pic')} aria-hidden="true">
-          <img src={`${import.meta.env.BASE_URL}pics/${value}.jpg`} alt="" draggable={false} />
+          <img src={`${APP_ROOT ?? import.meta.env.BASE_URL}pics/${value}.jpg`} alt="" draggable={false} />
         </span>
       )
     case 'qw':

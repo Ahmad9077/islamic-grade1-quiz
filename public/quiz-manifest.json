@@ -27,5 +27,13 @@
     "answerReview": true,
     "challenge": false
   },
-  "version": "3.0.0"
+  "version": "3.0.0",
+  "editions": [
+    {
+      "id": "saud",
+      "quizId": "islamic-grade1-saud",
+      "path": "saud/",
+      "title": "التربية الإسلامية - سعود"
+    }
+  ]
 }

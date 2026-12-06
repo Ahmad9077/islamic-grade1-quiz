@@ -4,6 +4,7 @@ import { Narrator } from './audio/player'
 import { NarratorContext } from './audio/NarratorContext'
 import { setSfxEnabled } from './audio/sfx'
 import { subjectOf, type Subject, type TopicId } from './data/catalog'
+import { APP_ROOT } from './edition'
 import { loadProgress, recordRound, saveProgress, type SavedProgress } from './domain/progress'
 import { buildPractice, buildTest, starsFor } from './domain/round'
 import { sayLine } from './domain/voice'
@@ -36,7 +37,7 @@ function screenKey(screen: Screen): string {
 }
 
 export default function App({ context, bridge }: { context: BootstrapContext; bridge: HubBridge }) {
-  const narrator = useMemo(() => new Narrator(import.meta.env.BASE_URL), [])
+  const narrator = useMemo(() => new Narrator(APP_ROOT ?? import.meta.env.BASE_URL), [])
   const [screen, setScreen] = useState<Screen>({ name: 'splash' })
   const [progress, setProgress] = useState<SavedProgress>(() => loadProgress())
   const [muted, setMuted] = useState(readMuted)

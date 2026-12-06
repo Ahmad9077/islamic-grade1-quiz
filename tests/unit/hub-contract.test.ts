@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { QUESTIONS } from '../../src/data/catalog'
+import { EDITIONS, QUESTIONS } from '../../src/data/catalog'
 import { bootstrapQuiz } from '../../src/hub/bootstrap'
 import { HubBridge, levelFor, type Attempt } from '../../src/hub/bridge'
 import type { HubWindow } from '../../src/hub/contracts'
@@ -55,6 +55,18 @@ describe('hub contract', () => {
     expect(sql).toContain("'islamic-grade1',\n  'التربية الإسلامية - الأول الابتدائي',\n  'https://ahmad9077.github.io/islamic-grade1-quiz/'")
     expect(sql).not.toMatch(/insert into public\.quiz_assignments/i)
     for (const question of QUESTIONS) expect(sql).toContain(`('islamic-grade1', '${question.key}'`)
+  })
+
+  it("ships سعود's seed: his own quiz row and profiles, no assignments and no group links", () => {
+    const sql = fs.readFileSync('integration/seed-islamic-grade1-saud.sql', 'utf8')
+    expect(sql).toContain("'islamic-grade1-saud',\n  'التربية الإسلامية - سعود',\n  'https://ahmad9077.github.io/islamic-grade1-quiz/saud/'")
+    expect(sql).not.toMatch(/insert into public\.(quiz_assignments|quiz_group)/i)
+    expect(sql).not.toContain("'islamic-grade1',")
+    for (const question of EDITIONS.saud.questions) expect(sql).toContain(`('islamic-grade1-saud', '${question.key}'`)
+    expect(sql.match(/\('islamic-grade1-saud', '/g)).toHaveLength(EDITIONS.saud.questions.length)
+    expect(sql).not.toMatch(/'(khaliq|tawhid|tahara|masad|nasr):/)
+    const manifest = JSON.parse(fs.readFileSync('public/quiz-manifest.json', 'utf8'))
+    expect(manifest.editions).toEqual([{ id: 'saud', quizId: 'islamic-grade1-saud', path: 'saud/', title: 'التربية الإسلامية - سعود' }])
   })
 
   it('keeps the manifest id and production path in step with the code', () => {

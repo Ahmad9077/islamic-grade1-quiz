@@ -1,4 +1,5 @@
 import { Art, StarMark } from '../art/Art'
+import { EDITION } from '../edition'
 import { BigButton, PreviewBadge, order } from './ui'
 
 /** The books' own pictures around the mark: Allah's creation, and the two mosques of the surahs. */
@@ -44,7 +45,7 @@ export function Splash({ onStart }: { onStart: () => void }) {
       </div>
 
       <p className="splash-tagline rise" style={order(0, { '--base-delay': '450ms' })}>
-        نتدرب على اختبار التربية الإسلامية يوم الثلاثاء، واختبار القرآن الكريم يوم الأربعاء
+        {EDITION.tagline}
       </p>
 
       <div className="rise" style={order(0, { '--base-delay': '700ms' })}>

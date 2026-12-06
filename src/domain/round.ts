@@ -1,4 +1,5 @@
 import { QUESTIONS, TOPICS, dressQuestion, subjectOf, type Format, type Option, type Question, type Random, type Subject, type TopicId } from '../data/catalog'
+import { EDITION } from '../edition'
 import { dressRound } from './voice'
 import { shuffle } from './variety'
 
@@ -95,9 +96,15 @@ export function buildPractice(topic: TopicId, preferredKeys: readonly string[] =
   )
 }
 
-/** One question per entry of the subject's plan, spreading its lessons as evenly as the plan allows. */
-export function buildTest(subject: Subject, preferredKeys: readonly string[] = [], recentKeys: readonly string[] = [], random: Random = Math.random): Question[] {
-  const pool = QUESTIONS.filter((question) => subjectOf(question.topic) === subject)
+/** One question per entry of the subject's plan, from the edition's lessons, spread as evenly as the plan allows. */
+export function buildTest(
+  subject: Subject,
+  preferredKeys: readonly string[] = [],
+  recentKeys: readonly string[] = [],
+  random: Random = Math.random,
+  questions: readonly Question[] = EDITION.questions,
+): Question[] {
+  const pool = questions.filter((question) => subjectOf(question.topic) === subject)
   const ordered = orderQuestions(pool, preferredKeys, recentKeys, random)
   const picked: Question[] = []
   const perTopic = new Map<TopicId, number>()

@@ -4,20 +4,28 @@ import {
   AR_LINES,
   ASK_LINES,
   CHEERS,
+  EDITIONS,
   HADITH,
   PICS,
   QUESTIONS,
   QUIZ_ID,
   RETRIES,
+  SAUD_LINES,
   STREAKS,
   SURAHS,
   TOPICS,
   audioCues,
+  arLines,
   audioSource,
+  cheers,
   clip,
   laylaTexts,
   questionClips,
+  retries,
   roundClips,
+  saudCues,
+  streaks,
+  subjectOf,
   surahByNumber,
   type Format,
   type Question,
@@ -280,5 +288,83 @@ describe('narration', () => {
       expect(text).not.toMatch(/\.$/)
     }
     expect(laylaTexts().map((entry) => entry.text)).toContain('قالَ رَسولُ اللهِ صَلّى اللهُ عَلَيْهِ وَسَلَّمَ: ما مِنْ عَبْدٍ قالَ: لا إِلَهَ إِلّا اللهُ، ثُمَّ ماتَ عَلى ذَلِكَ إِلّا دَخَلَ الجَنَّةَ')
+  })
+})
+
+describe('سعود’s edition', () => {
+  const saud = EDITIONS.saud
+  const manifest = JSON.parse(fs.readFileSync('public/audio/manifest.json', 'utf8')) as { clips: Record<string, { text: string }> }
+
+  it('leaves the main edition as it was', () => {
+    expect(EDITIONS.main.quizId).toBe(QUIZ_ID)
+    expect(EDITIONS.main.questions).toBe(QUESTIONS)
+    expect(EDITIONS.main.topics).toBe(TOPICS)
+    expect(arLines('welcome').every((line) => /^ar\/ui\/welcome-\d$/.test(line.clip))).toBe(true)
+    expect(cheers()).toBe(CHEERS)
+    expect(retries()).toBe(RETRIES)
+    expect(streaks()).toBe(STREAKS)
+  })
+
+  it('is a Hub quiz of its own, on its own page', () => {
+    expect(saud.quizId).toBe('islamic-grade1-saud')
+    expect(saud.path).toBe('saud/')
+    expect(saud.title).toBe('التربية الإسلامية - سعود')
+  })
+
+  it("holds his school card's lessons: four of Islamic education with the hadith «ليس منا», and two surahs", () => {
+    expect(saud.subjects.islamic.topics).toEqual(['iman', 'istinja', 'nasab', 'ihtiram'])
+    expect(saud.subjects.quran.topics).toEqual(['kafirun', 'kawthar'])
+    expect(saud.subjects.islamic.date).toBe('الخميس ١٠ ديسمبر')
+    expect(saud.topics.map((topic) => topic.id)).toEqual(['iman', 'istinja', 'nasab', 'ihtiram', 'kafirun', 'kawthar'])
+    const card = new Set(saud.topics.map((topic) => topic.id))
+    expect(saud.questions).toEqual(QUESTIONS.filter((q) => card.has(q.topic)))
+    expect(saud.questions).toHaveLength(123)
+    expect(saud.questions.filter((q) => q.topic === 'ihtiram' && q.format === 'cloze').some((q) => JSON.stringify(q).includes(HADITH.ihtiram.text.slice(0, 12)))).toBe(true)
+    for (const topic of saud.topics) expect(saud.questions.filter((q) => q.topic === topic.id).length, topic.id).toBeGreaterThanOrEqual(PRACTICE_SIZE + 8)
+  })
+
+  it('can fill both mock tests from his lessons alone', () => {
+    for (const subject of ['islamic', 'quran'] as const) {
+      const pool = saud.questions.filter((q) => subjectOf(q.topic) === subject)
+      const need = new Map<string, number>()
+      for (const entry of TEST_PLANS[subject]) need.set(entry.formats.join('|'), (need.get(entry.formats.join('|')) ?? 0) + 1)
+      for (const [formats, count] of need) expect(pool.filter((q) => formats.split('|').includes(q.format)).length, `${subject} ${formats}`).toBeGreaterThanOrEqual(count)
+    }
+  })
+
+  it('speaks to a boy, with his name now and then, in lines of its own', () => {
+    const own = saudCues()
+    expect(own).toHaveLength(20)
+    for (const group of ['welcome', 'intro-islamic', 'intro-quran', 'done-great', 'done-good'] as const) {
+      const lines = arLines(group, 'saud')
+      expect(lines.length, group).toBeGreaterThanOrEqual(2)
+      expect(lines.every((line) => line.clip.startsWith(`ar/ui/saud/${group}-`)), group).toBe(true)
+    }
+    // The shared «review» and «again» lines address nobody, so he hears them too.
+    expect(arLines('review', 'saud')).toEqual(arLines('review'))
+    expect(cheers('saud')).toHaveLength(CHEERS.length + SAUD_LINES.also.cheer.length)
+    expect(retries('saud')).toHaveLength(RETRIES.length + SAUD_LINES.also.retry.length)
+    expect(streaks('saud')[3]).toHaveLength(STREAKS[3]!.length + 1)
+    expect(streaks('saud')[5]).toHaveLength(STREAKS[5]!.length + 1)
+    const texts = own.map((cue) => cue.text)
+    expect(texts.filter((text) => text.includes('سعود')).length).toBeGreaterThanOrEqual(8)
+    // All but the line that names the two surahs.
+    expect(texts.filter((text) => /سعود|بطل|ولد/.test(text)).length).toBe(texts.length - 1)
+    for (const text of texts) {
+      expect(text).not.toMatch(/بطلة|شاطرة|حبيبتي|يا بنت|…|\.\./)
+      expect(text).not.toMatch(/الاثنين|الثلاثا|الأربع/)
+    }
+    expect(arLines('intro-islamic', 'saud').some((line) => line.text.includes('الخميس'))).toBe(true)
+    expect(arLines('intro-quran', 'saud').some((line) => line.text.includes('الكافرون') && line.text.includes('الكوثر'))).toBe(true)
+  })
+
+  it('has every one of his lines recorded, and everything a round of his plays', () => {
+    for (const cue of saudCues()) {
+      expect(fs.existsSync(`public/audio/${cue.id}.mp3`), cue.id).toBe(true)
+      expect(manifest.clips[cue.id]?.text, cue.id).toBe(cue.text)
+    }
+    const local = (id: string) => id.startsWith('quran/') || id.startsWith('fs/name/') || id in manifest.clips
+    for (const id of roundClips(saud.questions, 'saud')) expect(local(id), id).toBe(true)
+    expect(roundClips(saud.questions, 'saud').filter((id) => id.startsWith('ar/ui/saud/')).length).toBe(6 + 2 + 2 + 2 + 2)
   })
 })
