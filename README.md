@@ -68,6 +68,9 @@ Final test published 2 December 2026 at https://haya-nt3lm.com/islamic-grade1-qu
 lessons' sentences are read by Layla once the voice credits renew; until then they are read on screen. Not assigned
 to any account by Claude.
 
+سعود's edition published 6 December 2026 at https://haya-nt3lm.com/islamic-grade1-quiz/saud/ as the Hub quiz
+`islamic-grade1-saud` (Hub migration 040). It was not assigned to any account or added to any group by Claude.
+
 ## Development
 ```bash
 npm install
